@@ -1,0 +1,10 @@
+{{{imports}}}
+
+{{#each presenters}}
+container.register<PresenterFactory<{{name}}>>('{{name}}', {
+  useValue: (request, reply) => new {{name}}(request, reply),
+})
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}

@@ -1,0 +1,15 @@
+kind: use_case
+name: CreateOrderUseCase
+module: orders
+description: Places an order for a user, with its tags.
+input: CreateOrderDTO
+output:
+  success: id
+  errors:
+    - UserNotFound
+    - OrderCodeAlreadyInUse
+    - TagNotFound
+dependencies:
+  - OrdersRepository
+  - UsersRepository
+  - Transaction

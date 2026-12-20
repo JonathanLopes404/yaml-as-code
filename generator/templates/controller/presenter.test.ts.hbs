@@ -1,0 +1,60 @@
+{{{imports}}}
+
+function makeSut() {
+  const { request, reply } = makeHttp()
+  const sut = new {{presenter}}(request, reply)
+
+  return { sut, reply }
+}
+
+describe('{{presenter}}', () => {
+{{#each methods}}
+  describe('{{name}}', () => {
+    it('answers {{success.status}} with the data when the use case succeeds', () => {
+      // Arrange
+      const { sut, reply } = makeSut()
+      const result = ok({{{success.sample}}})
+
+      // Act
+      sut.{{name}}(result)
+
+      // Assert
+      expect(reply.code).toHaveBeenCalledWith({{success.status}})
+      expect(reply.send).toHaveBeenCalledWith({{{success.body}}})
+    })
+{{#each errors}}
+
+    it('answers {{status}} when the use case fails with {{name}}', () => {
+      // Arrange
+      const { sut, reply } = makeSut()
+      const result = err(new {{name}}())
+
+      // Act
+      sut.{{../name}}(result)
+
+      // Assert
+      expect(reply.code).toHaveBeenCalledWith({{status}})
+    })
+{{/each}}
+
+    it('answers 500 when the use case fails in an unexpected way', () => {
+      // Arrange
+      const { sut, reply } = makeSut()
+      const result = err(new Error('boom'))
+
+      // Act
+      sut.{{name}}(result)
+
+      // Assert
+      expect(reply.code).toHaveBeenCalledWith(500)
+      expect(reply.send).toHaveBeenCalledWith({
+        ok: false,
+        message: 'Internal server error',
+      })
+    })
+  })
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}
+})

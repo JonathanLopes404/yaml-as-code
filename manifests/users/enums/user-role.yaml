@@ -1,0 +1,12 @@
+kind: enum
+name: UserRole
+module: users
+description: What a user is allowed to do.
+values:
+  - name: ADMIN
+    value: admin
+    description: Manages other users.
+
+  - name: MEMBER
+    value: member
+    description: A regular user.

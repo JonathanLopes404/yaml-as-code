@@ -1,0 +1,7 @@
+kind: custom_field_type
+name: person_name
+module: users
+description: The name of a person. Never empty.
+type: string
+min_length: 1
+max_length: 255

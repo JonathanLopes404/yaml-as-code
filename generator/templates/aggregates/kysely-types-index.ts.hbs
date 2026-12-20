@@ -1,0 +1,10 @@
+// @generated. Do not edit; change the manifests in manifests/ instead.
+{{{imports}}}
+
+// Keyed by schema: two modules may each have a table of the same name. Code
+// that works inside one module types its connection with `<Module>Database`.
+type Qualified<Schema extends string, Tables> = {
+  [Table in keyof Tables & string as `${Schema}.${Table}`]: Tables[Table]
+}
+
+export type Database = {{{database}}}

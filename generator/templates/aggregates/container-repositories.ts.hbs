@@ -1,0 +1,5 @@
+{{{imports}}}
+
+{{#each bindings}}
+container.register({{token}}, { useClass: {{impl}} })
+{{/each}}

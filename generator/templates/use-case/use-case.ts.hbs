@@ -1,0 +1,19 @@
+{{{imports}}}
+
+/** {{description}} */
+@injectable()
+export class {{name}} {
+{{#if dependencies.length}}
+  constructor(
+{{#each dependencies}}
+    @inject({{token}})
+    private readonly {{prop}}: {{type}},
+{{/each}}
+  ) {}
+
+{{/if}}
+{{{signature}}}
+    // TODO: business rule
+    return errAsync(new Error('{{name}} is not implemented'))
+  }
+}

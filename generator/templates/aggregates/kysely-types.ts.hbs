@@ -1,0 +1,16 @@
+// @generated. Do not edit; change the manifests in manifests/ instead.
+{{{imports}}}
+{{#each tables}}
+
+export interface {{type}}{{#if base}} extends BaseTable{{/if}} {
+{{#each fields}}
+  {{name}}: {{tsType}}{{#if nullable}} | null{{/if}}
+{{/each}}
+}
+{{/each}}
+
+export interface {{databaseName}} {
+{{#each tables}}
+  {{key}}: {{type}}
+{{/each}}
+}

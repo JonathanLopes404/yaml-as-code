@@ -1,0 +1,14 @@
+{{{imports}}}
+
+export const {{name}}Token = Symbol('{{name}}')
+
+/** {{description}} */
+export interface {{name}} {
+{{#each methods}}
+  /** {{description}} */
+{{{declaration}}}
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}
+}

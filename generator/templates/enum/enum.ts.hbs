@@ -1,0 +1,9 @@
+/** {{description}} */
+export enum {{name}} {
+{{#each values}}
+{{#if description}}
+  /** {{description}} */
+{{/if}}
+  {{name}} = '{{value}}',
+{{/each}}
+}

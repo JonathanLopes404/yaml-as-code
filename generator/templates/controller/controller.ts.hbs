@@ -1,0 +1,37 @@
+{{{imports}}}
+
+/** {{description}} */
+@injectable()
+export class {{name}} {
+  constructor(
+{{#each handlers}}
+    @inject({{token}})
+    private readonly {{prop}}: {{type}},
+{{/each}}
+    @inject('{{presenter}}')
+    private readonly makePresenter: PresenterFactory<{{presenter}}>,
+  ) {}
+{{#each methods}}
+
+  /** {{description}} */
+{{#if custom}}
+  async {{name}}(
+    _request: FastifyRequest{{{generic}}},
+    _reply: FastifyReply,
+  ) {
+    // TODO: write the handler: it does not fit a use case or a query.
+    throw new Error('{{../name}}.{{name}} is not implemented')
+  }
+{{else}}
+  async {{name}}(
+    request: FastifyRequest{{{generic}}},
+    reply: FastifyReply,
+  ) {
+    const presenter = this.makePresenter(request, reply)
+    const result = await this.{{handlerProp}}.execute({{{args}}})
+
+    return presenter.{{name}}(result)
+  }
+{{/if}}
+{{/each}}
+}

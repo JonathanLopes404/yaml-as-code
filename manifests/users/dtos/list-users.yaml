@@ -1,0 +1,5 @@
+kind: dto
+name: ListUsersDTO
+module: users
+description: Which page of users to list.
+extends: PaginationDTO

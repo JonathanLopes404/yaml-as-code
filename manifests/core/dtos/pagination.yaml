@@ -1,0 +1,17 @@
+kind: dto
+name: PaginationDTO
+module: core
+description: Page number and page size of a paginated listing.
+fields:
+  - name: page
+    description: Page number, starting at 1.
+    type: integer
+    min: 1
+    default: 1
+
+  - name: pageSize
+    description: How many items a page holds.
+    type: integer
+    min: 1
+    max: 100
+    default: 20

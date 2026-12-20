@@ -1,0 +1,11 @@
+{{{imports}}}
+
+const {{routes}}: FastifyPluginAsyncZod = async (app) => {
+  const controller = container.resolve({{controller}})
+{{#each calls}}
+
+{{{this}}}
+{{/each}}
+}
+
+export default {{routes}}

@@ -1,0 +1,10 @@
+kind: port
+name: Transaction
+module: core
+description: Runs database operations atomically, committing when the callback succeeds and rolling back when it fails. Nested transactions are not supported.
+methods:
+  - name: execute
+    description: Run a callback inside one database transaction.
+    input:
+      type: callback
+    output: callback_result

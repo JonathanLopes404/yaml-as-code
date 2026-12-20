@@ -1,0 +1,17 @@
+{{{imports}}}
+
+export interface {{name}}Props {
+  id?: number
+{{#each fields}}
+  /** {{description}} */
+  {{name}}: {{tsType}}{{#if nullable}} | null{{/if}}
+{{/each}}
+  createdAt?: Date
+  updatedAt?: Date
+}
+
+/** What it takes to create a {{name}}: the database fills in the rest. */
+export type New{{name}}Props = Omit<
+  {{name}}Props,
+  'id' | 'createdAt' | 'updatedAt'
+>
