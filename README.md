@@ -104,7 +104,7 @@ Now edit `manifests/users/models/user.yaml` (add a field) and run `pnpm plan` ag
 
 ## What this example does not do
 
-It is a small, readable generator for learning the pattern, not a product. It generates the first ten kinds above; `job` and `worker` are only described. Real projects add more kinds (value objects, services...) the same way: one manifest schema, one renderer, a few templates.
+The generator in this repository is **not an official tool**. It is a small CLI written only to show the pattern in practice: readable enough to learn from, not a product to depend on. It generates the first ten kinds above; `job` and `worker` are only described. Real projects add more kinds (value objects, services...) the same way: one manifest schema, one renderer, a few templates.
 
 ## License
 
