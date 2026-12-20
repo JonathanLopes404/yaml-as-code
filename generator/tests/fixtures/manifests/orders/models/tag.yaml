@@ -1,0 +1,10 @@
+kind: model
+name: Tag
+module: orders
+description: A label that can be put on many orders, such as "gift" or "urgent".
+unique: label
+fields:
+  - name: label
+    description: The text of the label.
+    type: string
+    max_length: 40

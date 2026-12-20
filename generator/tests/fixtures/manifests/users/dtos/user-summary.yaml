@@ -1,0 +1,20 @@
+kind: dto
+name: UserSummaryDTO
+module: users
+description: A user as it is shown to a client, never with the password hash.
+fields:
+  - name: id
+    description: Id of the user.
+    type: id
+
+  - name: name
+    description: Full name.
+    type: person_name
+
+  - name: email
+    description: E-mail, used to sign in.
+    type: email
+
+  - name: role
+    description: What the user is allowed to do.
+    type: user_role

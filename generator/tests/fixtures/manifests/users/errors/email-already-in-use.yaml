@@ -1,0 +1,4 @@
+kind: error
+name: EmailAlreadyInUse
+module: users
+description: Another user already registered with this e-mail.

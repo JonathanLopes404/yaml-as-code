@@ -1,0 +1,12 @@
+kind: use_case
+name: CreateUserUseCase
+module: users
+description: Creates a user with a hashed password.
+input: CreateUserDTO
+output:
+  success: id
+  errors:
+    - EmailAlreadyInUse
+dependencies:
+  - UsersRepository
+  - PasswordHasher

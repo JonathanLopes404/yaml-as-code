@@ -1,0 +1,29 @@
+kind: model
+name: Order
+module: orders
+description: A purchase made by a user.
+unique:
+  fields: code
+  error: OrderCodeAlreadyInUse
+fields:
+  - name: code
+    description: Public code of the order, such as the one on the receipt.
+    type: string
+    length: 12
+
+  - name: total
+    description: Total of the order, with two decimal places.
+    type: decimal
+
+  - name: note
+    description: What the user asked to be known about the order.
+    type: text
+    required: false
+relationships:
+  - name: user
+    type: belongs_to
+    model: User
+
+  - name: tags
+    type: has
+    model: [Tag]

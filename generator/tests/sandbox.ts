@@ -2,15 +2,16 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-const EXAMPLE = path.resolve(import.meta.dirname, '../../manifests')
+/** The manifests the tests run against: their own, not the app's. */
+const FIXTURE = path.resolve(import.meta.dirname, 'fixtures/manifests')
 
-/** A throw-away project folder holding a copy of the example manifests. */
+/** A throw-away project folder holding a copy of the fixture manifests. */
 export class Sandbox {
   private constructor(readonly root: string) {}
 
   static async create(): Promise<Sandbox> {
     const root = await mkdtemp(path.join(tmpdir(), 'yac-'))
-    await cp(EXAMPLE, path.join(root, 'manifests'), { recursive: true })
+    await cp(FIXTURE, path.join(root, 'manifests'), { recursive: true })
 
     return new Sandbox(root)
   }

@@ -1,0 +1,14 @@
+kind: dto
+name: LinkOrderTagsDTO
+module: orders
+description: Which tags to put on which order.
+fields:
+  - name: orderId
+    description: Id of the order.
+    type: id
+
+  - name: tagIds
+    description: Ids of the tags.
+    type: array
+    items:
+      type: id

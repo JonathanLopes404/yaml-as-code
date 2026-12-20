@@ -1,0 +1,8 @@
+kind: query
+name: ListUsersQuery
+module: users
+description: Lists the users, one page at a time.
+input: ListUsersDTO
+output:
+  success: UserSummaryDTO
+  paginated: true

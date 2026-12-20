@@ -1,0 +1,4 @@
+kind: error
+name: OrderCodeAlreadyInUse
+module: orders
+description: Another order already has this code.
