@@ -49,13 +49,16 @@ manifests/*.yaml
 
 ## The example
 
-A small API that creates users: `POST /v1/users`.
+A small API with two modules, each with its own routes:
+
+- **users**: `POST /v1/users`, `GET /v1/users` and `GET /v1/users/:userId`.
+- **orders**: `POST /v1/orders`, to place an order.
 
 TypeScript, Fastify, zod, neverthrow, tsyringe, and Kysely on Postgres, with a base repository.
 
 | Folder | What is there |
 |---|---|
-| [`manifests/users`](manifests/users) | The YAML. The source of truth. |
+| [`manifests`](manifests) | The YAML, one folder per module. The source of truth. |
 | [`generator`](generator) | The small generator: `validate`, `plan` and `sync`, plus its tests. |
 | [`src`](src) | The app: generated code and the few hand-written files. |
 | [`migrations`](migrations) | Kysely migrations, generated from the models and never edited. |
