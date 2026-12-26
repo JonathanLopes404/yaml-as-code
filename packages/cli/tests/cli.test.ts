@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -14,6 +14,10 @@ describe('yac', () => {
 
   const yac = (...args: string[]) =>
     run(process.execPath, [BIN, ...args, '--root', root])
+
+  /** `yac` always runs in `root`; this is for a project of its own. */
+  const init = (project: string) =>
+    run(process.execPath, [BIN, 'init', '--root', project])
 
   beforeAll(async () => {
     root = await mkdtemp(path.join(tmpdir(), 'yac-cli-'))
@@ -35,7 +39,10 @@ describe('yac', () => {
       const page = await read('.claude/skills/yac/docs/spec/model.md')
 
       // Assert
-      expect(config).toBe('spec: v1\nlanguage: typescript\n')
+      expect(config).toBe(
+        'spec: v1\nlanguage: typescript\ndatabase: postgres\n',
+      )
+
       expect(template).toContain('path:')
       expect(page).toContain('title: model')
     })
@@ -50,6 +57,43 @@ describe('yac', () => {
 
       // Assert
       expect(await readFile(file, 'utf8')).toBe('// mine\n')
+    })
+  })
+
+  describe('init in a project with agent instructions', () => {
+    it('adds to them once, and keeps what they had', async () => {
+      // Arrange
+      const project = await mkdtemp(path.join(tmpdir(), 'yac-agents-'))
+      const read = (file: string) => readFile(path.join(project, file), 'utf8')
+      await writeFile(path.join(project, 'AGENTS.md'), '# Mine\n')
+      await writeFile(path.join(project, 'CLAUDE.md'), 'Be brief.\n')
+
+      // Act
+      await init(project)
+      await init(project)
+
+      // Assert
+      const agents = await read('AGENTS.md')
+      expect(agents.startsWith('# Mine\n\n## YAML as Code\n')).toBe(true)
+      expect(agents.match(/## YAML as Code/g)).toHaveLength(1)
+      expect(await read('CLAUDE.md')).toBe('Be brief.\n\n@AGENTS.md\n')
+      expect(await read('.claude/rules/generated-code.md')).toContain('paths:')
+      await rm(project, { recursive: true, force: true })
+    })
+
+    it('leaves a CLAUDE.md that links to AGENTS.md alone', async () => {
+      // Arrange
+      const project = await mkdtemp(path.join(tmpdir(), 'yac-agents-'))
+      await writeFile(path.join(project, 'AGENTS.md'), '# Mine\n')
+      await symlink('AGENTS.md', path.join(project, 'CLAUDE.md'))
+
+      // Act
+      await init(project)
+
+      // Assert
+      const agents = await readFile(path.join(project, 'AGENTS.md'), 'utf8')
+      expect(agents).not.toContain('@AGENTS.md')
+      await rm(project, { recursive: true, force: true })
     })
   })
 

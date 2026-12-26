@@ -1,3 +1,7 @@
+import type { Operation, Snapshot } from '../database/types.ts'
+import type { Graph } from '../manifests/graph.ts'
+import type { TemplateSet } from '../templates/set.ts'
+
 export type FileAction =
   | 'create'
   | 'update'
@@ -36,9 +40,26 @@ export interface State {
   resources: Record<string, Record<string, string>>
   /** Files that still hold conflict markers. */
   conflicts: string[]
+  /** The database as of the last sync. */
+  database?: Snapshot
+}
+
+export interface MigrationPlan {
+  operations: Operation[]
+  /** Absent with `--no-migration`. */
+  file?: { path: string; text: string }
+}
+
+/** What the sync does to the database. */
+export interface DatabasePlan {
+  /** In the order they run. */
+  migrations: MigrationPlan[]
+  /** Why `sync` would not run. */
+  blocked: string[]
 }
 
 export interface Plan {
+  database?: DatabasePlan
   resources: ResourcePlan[]
   /** The state after the sync. */
   next: State
@@ -56,4 +77,16 @@ export interface Output {
 export interface Options {
   /** Take over files yac does not manage; delete edited files. */
   force?: boolean
+  /** Write migrations that drop tables, columns or types. */
+  allowDestructive?: boolean
+  /** `false` records the new shape of the database without a migration. */
+  migration?: boolean
+}
+
+export interface Rendered {
+  outputs: Output[]
+  graph: Graph
+  templates: TemplateSet
+  /** Only when the project has a database. */
+  snapshot?: Snapshot
 }

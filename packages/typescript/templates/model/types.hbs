@@ -7,13 +7,27 @@ path: src/modules/{{modulePath}}/entities/{{kebab name}}/types.ts
 {{/each}}
 
 {{/if}}
-export interface {{name}}Props {
-{{#each fields}}
+{{#if ownFields.length}}
+export interface {{name}}Props{{#if base}} extends {{base.props}}{{/if}} {
+{{#each ownFields}}
   /** {{description}} */
   {{name}}: {{type}}{{#if nullable}} | null{{/if}}
 {{/each}}
 }
+{{else}}
+export type {{name}}Props = {{base.props}}
+{{/if}}
 
+{{#if defaults.length}}
+/** What the entity holds: the key may come later. */
+export type {{stateType}} = Omit<{{name}}Props, '{{key.name}}'> &
+  Partial<Pick<{{name}}Props, '{{key.name}}'>>
+
+/** What it takes to create a {{name}}: it starts with its default values. */
+export type New{{name}}Props = Omit<{{name}}Props, {{omitted}}> &
+  Partial<Pick<{{name}}Props, '{{key.name}}'>>
+{{else}}
 /** What it takes to create a {{name}}: the key may come later. */
 export type New{{name}}Props = Omit<{{name}}Props, '{{key.name}}'> &
   Partial<Pick<{{name}}Props, '{{key.name}}'>>
+{{/if}}

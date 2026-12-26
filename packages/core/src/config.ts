@@ -7,17 +7,21 @@ import { YacError } from './errors.ts'
 import type { Language } from './language.ts'
 import { SPEC_VERSION } from './spec/consts.ts'
 
+export interface Settings {
+  language: Language
+  database?: 'postgres'
+}
+
 const schema = z.strictObject({
   spec: z.literal(SPEC_VERSION),
   language: z.string(),
+  /** Without it, nothing about the database is generated. */
+  database: z.literal('postgres').optional(),
 })
 
 export class Config {
-  /** The language of the project, as `yac.yaml` says. */
-  static async language(
-    root: string,
-    languages: Language[],
-  ): Promise<Language> {
+  /** The settings of the project, as `yac.yaml` says. */
+  static async load(root: string, languages: Language[]): Promise<Settings> {
     const source = await readFile(path.join(root, CONFIG_FILE), 'utf8').catch(
       () => {
         throw new YacError(
@@ -44,7 +48,12 @@ export class Config {
       throw new YacError(`${CONFIG_FILE}: ${issues.join('; ')}`)
     }
 
-    return Config.find(parsed.data.language, languages)
+    const { language, database } = parsed.data
+
+    return {
+      language: Config.find(language, languages),
+      ...(database && { database }),
+    }
   }
 
   static find(name: string, languages: Language[]): Language {

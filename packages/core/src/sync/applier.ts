@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { StateStore } from './state.ts'
-import type { Plan } from './types.ts'
+import type { FilePlan, Plan } from './types.ts'
 
 /** Carries out a plan: files, base copies and the state file. */
 export class Applier {
@@ -14,6 +14,30 @@ export class Applier {
   async apply(plan: Plan): Promise<void> {
     const files = plan.resources.flatMap((resource) => resource.files)
 
+    const migrations: string[] = []
+
+    try {
+      // First: if they cannot be written, nothing else should change.
+      for (const { file } of plan.database?.migrations ?? []) {
+        if (file) {
+          const target = path.join(this.root, file.path)
+          await mkdir(path.dirname(target), { recursive: true })
+          await writeFile(target, file.text, { flag: 'wx' })
+          migrations.push(target)
+        }
+      }
+
+      await this.files(files)
+      await this.store.save(plan.next)
+    } catch (error) {
+      // The state did not change: the next sync writes them again.
+      await Promise.all(migrations.map((file) => rm(file, { force: true })))
+
+      throw error
+    }
+  }
+
+  private async files(files: FilePlan[]): Promise<void> {
     // Every removal first: a moved file may free the place of another.
     for (const file of files) {
       if (file.action === 'delete') {
@@ -40,8 +64,6 @@ export class Applier {
         await this.store.writeBase(file.path, file.generated)
       }
     }
-
-    await this.store.save(plan.next)
   }
 
   private async remove(file: string): Promise<void> {

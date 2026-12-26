@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import type { Settings } from '../config.ts'
 import { YacError } from '../errors.ts'
-import type { Language } from '../language.ts'
 import { Merge } from './merge.ts'
+import { MigrationPlanner } from './migration.ts'
 import { Outputs } from './render.ts'
 import { StateStore } from './state.ts'
 import type {
@@ -27,14 +28,15 @@ export class Planner {
 
   constructor(
     private readonly root: string,
-    private readonly language: Language,
+    private readonly settings: Settings,
     private readonly options: Options = {},
   ) {
     this.store = new StateStore(root)
   }
 
   async compute(): Promise<Plan> {
-    const outputs = await Outputs.render(this.root, this.language)
+    const rendered = await Outputs.render(this.root, this.settings)
+    const { outputs, snapshot } = rendered
     const state = await this.store.load()
     await this.assertNoPendingConflicts(state)
     const removed = await this.removed(outputs, state)
@@ -74,10 +76,28 @@ export class Planner {
       })
       .sort((first, second) => first.id.localeCompare(second.id))
 
+    const database = await MigrationPlanner.plan(
+      this.root,
+      this.settings,
+      rendered,
+      state,
+      this.options,
+    )
+
+    // Kept when the database is turned off, so turning it on recreates nothing.
+    const shape = snapshot ?? state.database
+    const next = {
+      ...Planner.next(resources, outputs),
+      ...(shape && { database: shape }),
+    }
+
     return {
       resources,
-      next: Planner.next(resources, outputs),
-      hasChanges: resources.some((resource) => resource.status !== 'skip'),
+      next,
+      ...(database && { database }),
+      hasChanges:
+        database !== undefined ||
+        resources.some((resource) => resource.status !== 'skip'),
     }
   }
 

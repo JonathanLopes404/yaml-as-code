@@ -1,6 +1,6 @@
 ---
 name: yac
-description: Write or change YAML manifests and generate their code with the yac CLI, instead of writing that code by hand. Use whenever a task adds or changes an entity (model), an enum, a field type, or the templates or paths of the generated code.
+description: Write or change YAML manifests and generate their code with the yac CLI, instead of writing that code by hand. Use whenever a task adds or changes something the manifests declare, or the templates or paths of the generated code.
 ---
 
 # YAML as Code
@@ -18,7 +18,9 @@ a generated file.
 5. Run the type check and the tests of the project.
 
 If `sync` reports a conflict, resolve the `<<<<<<<` markers before anything else.
-Do not use `--force` without asking: it overwrites and deletes hand edits.
+Do not use `--force`, `--allow-destructive` or `--no-migration` without asking:
+they overwrite hand edits, drop data or leave the database behind.
+Never edit a migration that already ran.
 
 ## Read before writing
 
@@ -31,5 +33,6 @@ The documentation is in `docs/`, next to this file:
 | Named field types | [custom_field_type](docs/spec/custom-field-type.md) |
 | Pointing at another manifest | [references](docs/spec/references.md) |
 | Changing what is generated or where | [templates](docs/templates.md) |
+| Tables and migrations | [database](docs/database.md) |
 | Commands | [commands](docs/commands.md) |
 | Merge, conflicts, moved and removed files | [how it works](docs/how-it-works.md) |

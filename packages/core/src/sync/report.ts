@@ -1,4 +1,5 @@
-import type { FilePlan, Plan } from './types.ts'
+import type { Operation } from '../database/types.ts'
+import type { DatabasePlan, FilePlan, Plan } from './types.ts'
 
 /** The text `plan` and `sync` print. */
 export class Report {
@@ -23,7 +24,37 @@ export class Report {
 
     lines.push(`  skip     ${skipped} resources unchanged`)
 
+    if (plan.database) {
+      lines.push(...Report.database(plan.database))
+    }
+
     return lines.join('\n')
+  }
+
+  private static database(database: DatabasePlan): string[] {
+    const { migrations, blocked } = database
+
+    return [
+      ...migrations.flatMap(({ file, operations }) => [
+        file ? `  migration ${file.path}` : '  database (no migration file)',
+        ...operations.map((item) => `             ${Report.operation(item)}`),
+      ]),
+      ...blocked.map((reason) => `  blocked  ${reason}`),
+    ]
+  }
+
+  private static operation(item: Operation): string {
+    const target = [
+      'schema' in item && item.schema,
+      'table' in item ? item.table : 'name' in item && item.name,
+    ].filter(Boolean)
+
+    const detail =
+      item.operation === 'addColumn'
+        ? item.column.name
+        : item.operation === 'dropColumn' && item.name
+
+    return [item.operation, target.join('.'), detail].filter(Boolean).join(' ')
   }
 
   private static file(file: FilePlan): string {

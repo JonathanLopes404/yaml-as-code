@@ -1,0 +1,9 @@
+kind: enum
+name: Role
+module: users
+description: What a person may do.
+values:
+  - name: ADMIN
+    value: admin
+  - name: MEMBER
+    value: member

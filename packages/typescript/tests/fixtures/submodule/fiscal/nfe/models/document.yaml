@@ -1,0 +1,12 @@
+kind: model
+name: Document
+module: fiscal.nfe
+description: A fiscal document.
+fields:
+  - name: id
+    description: Identifier.
+    type: integer
+    primary_key: true
+  - name: issuer
+    description: Who issued it.
+    type: users.UserRole

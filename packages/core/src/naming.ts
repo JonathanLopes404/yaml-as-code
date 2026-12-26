@@ -30,4 +30,13 @@ export class Naming {
   static snake(value: string): string {
     return Naming.words(value).join('_')
   }
+
+  /** `user` -> `users`, `category` -> `categories`, `box` -> `boxes`. */
+  static plural(value: string): string {
+    if (/[^aeiou]y$/.test(value)) {
+      return `${value.slice(0, -1)}ies`
+    }
+
+    return /(s|x|z|ch|sh)$/.test(value) ? `${value}es` : `${value}s`
+  }
 }

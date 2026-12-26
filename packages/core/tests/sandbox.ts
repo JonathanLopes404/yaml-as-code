@@ -1,23 +1,25 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Project } from '@yaml-as-code/core'
 import { typescript } from '@yaml-as-code/typescript'
-import { MANIFESTS } from './manifests.ts'
 
-/** A throw-away project with the sample manifests. */
+/** The manifests of the sample project. */
+export const COMPANY = path.join(import.meta.dirname, 'fixtures/company')
+
+/** A throw-away project with a copy of the manifests of a fixture. */
 export class Sandbox {
   private constructor(readonly root: string) {}
 
-  static async create(
-    manifests: Record<string, string> = MANIFESTS,
-  ): Promise<Sandbox> {
+  static async create(...fixtures: string[]): Promise<Sandbox> {
     const sandbox = new Sandbox(await mkdtemp(path.join(tmpdir(), 'yac-')))
     await sandbox.write('yac.yaml', 'spec: v1\nlanguage: typescript\n')
     await mkdir(path.join(sandbox.root, 'manifests'))
 
-    for (const [file, text] of Object.entries(manifests)) {
-      await sandbox.write(`manifests/${file}`, text)
+    for (const fixture of fixtures.length > 0 ? fixtures : [COMPANY]) {
+      await cp(fixture, path.join(sandbox.root, 'manifests'), {
+        recursive: true,
+      })
     }
 
     return sandbox

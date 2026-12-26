@@ -51,16 +51,36 @@ const field = z.strictObject({
   type: z.string().min(1),
   required: z.boolean().default(true),
   primary_key: z.boolean().default(false),
+  /** A value, the name of an enum value, or `now` for a date. */
+  default: z.union([z.string(), z.number(), z.boolean()]).optional(),
   ...rules,
 })
 
-const relationship = z.strictObject({
-  name: memberName,
-  description,
-  type: z.literal('belongs_to'),
-  model: z.string().min(1),
-  required: z.boolean().default(true),
-})
+const reference = z.string().min(1)
+
+const relationship = z
+  .strictObject({
+    name: memberName,
+    description,
+    /** Both add a column; `has` with a list is many to many. */
+    type: z.enum(['belongs_to', 'has']),
+    model: z.union([reference, z.tuple([reference])], {
+      error: 'must be a model, or [Model] for many to many',
+    }),
+    required: z.boolean().optional(),
+  })
+  .refine((item) => item.type === 'has' || !Array.isArray(item.model), {
+    error: 'only `has` takes a list',
+    path: ['model'],
+  })
+  .refine((item) => item.required === undefined || !Array.isArray(item.model), {
+    error: 'does not apply to many to many',
+    path: ['required'],
+  })
+
+const tableName = z
+  .string()
+  .regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'must be snake_case')
 
 const base = { module: moduleName, description }
 
@@ -69,7 +89,19 @@ export const manifestSchema = z.discriminatedUnion('kind', [
     kind: z.literal('model'),
     name: typeName,
     ...base,
-    fields: z.array(field).min(1),
+    /** A model whose fields, relationships and `unique` this one also has. */
+    extends: reference.optional(),
+    fields: z.array(field).default([]),
+    /** The default is the plural of the name. */
+    table: tableName.optional(),
+    /** Each item is a name, or a list of names that are unique together. */
+    unique: z
+      .array(
+        z.union([reference, z.array(reference).min(1)], {
+          error: 'must be a name or a list of names',
+        }),
+      )
+      .default([]),
     relationships: z.array(relationship).default([]),
   }),
   z.strictObject({

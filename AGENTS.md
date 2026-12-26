@@ -11,6 +11,7 @@ The `yac` CLI: it generates code from YAML manifests. See [README](README.md).
 | `packages/cli` | Commands |
 | `docs/` | User documentation: the future site and the agent skill |
 | `skills/yac/SKILL.md` | The skill `yac init` installs |
+| `agents/` | The agent instructions `yac init` installs |
 
 ## Rules
 
@@ -23,3 +24,6 @@ The `yac` CLI: it generates code from YAML manifests. See [README](README.md).
 ## Prove it
 
 `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
+
+`pnpm lint` needs the [Trunk CLI](https://docs.trunk.io/cli): it runs Biome and
+ESLint, which only has the line-break rules.

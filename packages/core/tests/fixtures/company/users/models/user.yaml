@@ -1,0 +1,24 @@
+kind: model
+name: User
+module: users
+description: A person who can sign in.
+fields:
+  - name: id
+    description: Identifier.
+    type: uuid
+    primary_key: true
+  - name: name
+    description: Full name.
+    type: person_name
+  - name: role
+    description: What the user may do.
+    type: UserRole
+  - name: birthDate
+    description: Day of birth.
+    type: date
+    required: false
+relationships:
+  - name: company
+    description: Where the user works.
+    type: belongs_to
+    model: companies.Company

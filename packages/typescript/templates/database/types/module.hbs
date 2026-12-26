@@ -1,0 +1,27 @@
+---
+path: src/infra/kysely/types/{{modulePath}}.ts
+---
+{{#if usesGenerated}}
+import type { Generated } from 'kysely'
+{{/if}}
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+{{#each tables}}
+
+{{#if columns.length}}
+export interface {{typeName}}{{#if base}} extends {{base.name}}{{/if}} {
+{{#each columns}}
+  {{name}}: {{#if generated}}Generated<{{type}}{{#if nullable}} | null{{/if}}>{{else}}{{type}}{{#if nullable}} | null{{/if}}{{/if}}
+{{/each}}
+}
+{{else}}
+export type {{typeName}} = {{base.name}}
+{{/if}}
+{{/each}}
+
+export interface {{databaseName}} {
+{{#each tables}}
+  '{{key}}': {{typeName}}
+{{/each}}
+}

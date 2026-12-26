@@ -1,13 +1,5 @@
 import type { NativeType } from '../spec/types.ts'
-
-interface ValueRules {
-  length?: number
-  min_length?: number
-  max_length?: number
-  regex?: string
-  min?: number
-  max?: number
-}
+import type { ValueRules } from './types.ts'
 
 export class Rules {
   /** `type` is undefined for an enum, which accepts no rule. */
@@ -38,6 +30,44 @@ export class Rules {
 
     if (regex !== undefined && !Rules.compiles(regex)) {
       problems.push(`regex /${regex}/ is not valid`)
+    }
+
+    return problems
+  }
+
+  /** The rules a value breaks. */
+  static accepts(
+    value: string | number | boolean,
+    rules: ValueRules,
+  ): string[] {
+    const { length, min_length, max_length, regex, min, max } = rules
+    const problems: string[] = []
+
+    if (typeof value === 'string') {
+      const size = [...value].length
+
+      if (
+        (length !== undefined && size !== length) ||
+        (min_length !== undefined && size < min_length) ||
+        (max_length !== undefined && size > max_length)
+      ) {
+        problems.push('the default has the wrong length')
+      }
+
+      if (
+        regex !== undefined &&
+        Rules.compiles(regex) &&
+        !new RegExp(regex).test(value)
+      ) {
+        problems.push('the default does not match the regex')
+      }
+    }
+
+    if (
+      typeof value === 'number' &&
+      ((min !== undefined && value < min) || (max !== undefined && value > max))
+    ) {
+      problems.push('the default is out of range')
     }
 
     return problems

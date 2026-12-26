@@ -20,9 +20,25 @@ describe('{{name}}', () => {
 
       // Assert
       expect(entity.{{key.name}}).toBeUndefined()
+{{#if base}}
+      expect(entity).toBeInstanceOf({{base.name}})
+{{/if}}
 {{#each fields}}
       expect(entity.{{name}}).toEqual({{sample}})
 {{/each}}
     })
+{{#if defaults.length}}
+
+    it('starts with the default values', () => {
+      // Arrange
+      // Act
+      const entity = {{name}}.create(props)
+
+      // Assert
+{{#each defaults}}
+      expect(entity.{{name}}).{{default.assertion}}
+{{/each}}
+    })
+{{/if}}
   })
 })

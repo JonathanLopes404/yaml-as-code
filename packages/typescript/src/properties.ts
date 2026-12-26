@@ -1,6 +1,14 @@
-import type { Field, Graph, Model, Resource } from '@yaml-as-code/core'
+import {
+  type Field,
+  type Graph,
+  type Model,
+  type NativeType,
+  Relations,
+  type Resource,
+} from '@yaml-as-code/core'
 import { TYPES } from './consts.ts'
-import type { Property } from './types.ts'
+import { Literals } from './literals.ts'
+import type { Default, Property } from './types.ts'
 
 export class Properties {
   /** The fields of a model, then the foreign keys of its relationships. */
@@ -10,7 +18,7 @@ export class Properties {
       Properties.field(field, resource, graph),
     )
 
-    const keys = model.relationships.map((item): Property => {
+    const keys = Relations.toOne(model).map((item): Property => {
       const target = graph.model(resource, item.model)
 
       return {
@@ -40,7 +48,15 @@ export class Properties {
     const type = graph.fieldType(resource, field.type)
 
     if (type.form !== 'enum') {
-      return { ...base, ...TYPES[type.type] }
+      const value = field.default
+
+      return {
+        ...base,
+        ...TYPES[type.type],
+        ...(value !== undefined && {
+          default: Properties.default(value, type),
+        }),
+      }
     }
 
     const manifest = type.resource.manifest
@@ -52,6 +68,25 @@ export class Properties {
       type: manifest.name,
       sample: `${manifest.name}.${member}`,
       enumResource: type.resource,
+      ...(field.default !== undefined && {
+        default: {
+          expression: `${manifest.name}.${field.default}`,
+          assertion: `toEqual(${manifest.name}.${field.default})`,
+        },
+      }),
     }
+  }
+
+  private static default(
+    value: string | number | boolean,
+    type: { type: NativeType },
+  ): Default {
+    if (type.type === 'date' || type.type === 'datetime') {
+      return { expression: 'new Date()', assertion: 'toBeInstanceOf(Date)' }
+    }
+
+    const expression = Literals.of(value)
+
+    return { expression, assertion: `toEqual(${expression})` }
   }
 }

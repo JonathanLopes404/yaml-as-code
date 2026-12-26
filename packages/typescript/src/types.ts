@@ -19,4 +19,12 @@ export interface Property {
   sample: string
   /** The enum the type names, when it is one. */
   enumResource?: Resource
+  default?: Default
+}
+
+/** What `create` fills a property with. */
+export interface Default {
+  expression: string
+  /** The matcher that checks it, for the generated tests. */
+  assertion: string
 }

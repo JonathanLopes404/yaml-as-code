@@ -1,0 +1,9 @@
+kind: enum
+name: OrderStatus
+module: orders
+description: Where an order is.
+values:
+  - name: OPEN
+    value: open
+  - name: PAID
+    value: paid

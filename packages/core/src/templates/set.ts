@@ -44,6 +44,7 @@ export class TemplateSet {
 
       const own =
         source === undefined ? undefined : TemplateSet.split(source, file)
+
       // A template with only front-matter moves the file and keeps the body.
       const body = own?.body.trim() ? own.body : undefined
       const location = own?.path ?? original.path
@@ -67,16 +68,22 @@ export class TemplateSet {
 
   /** The path a template writes for a resource, relative to the project. */
   path(id: string, resource: Resource): string {
+    return this.pathWith(id, {
+      kind: resource.kind,
+      name: resource.name,
+      ...TemplateSet.moduleVariables(resource.module),
+    })
+  }
+
+  /** The path of a template that does not belong to one resource. */
+  pathWith(id: string, variables: Record<string, string>): string {
     const template = this.get(id)
 
-    return this.run(template, () =>
-      template.path({
-        kind: resource.kind,
-        name: resource.name,
-        module: resource.module,
-        modulePath: resource.module.replaceAll('.', '/'),
-      }),
-    ).trim()
+    return this.run(template, () => template.path(variables)).trim()
+  }
+
+  static moduleVariables(module: string) {
+    return { module, modulePath: module.replaceAll('.', '/') }
   }
 
   render(id: string, context: Record<string, unknown>): string {

@@ -1,0 +1,11 @@
+---
+path: src/infra/kysely/types/index.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** Every table. Kysely needs the `CamelCasePlugin`. */
+export interface Database
+  extends {{#each databases}}{{this}}{{#unless @last}},
+    {{/unless}}{{/each}} {}

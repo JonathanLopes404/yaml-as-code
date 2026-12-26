@@ -8,3 +8,9 @@ export const SKILL_DIRECTORY = path.resolve(
   import.meta.dirname,
   '../assets/skills/yac',
 )
+
+/** The instructions for AI agents it installs. */
+export const AGENTS_DIRECTORY = path.resolve(
+  import.meta.dirname,
+  '../assets/agents',
+)

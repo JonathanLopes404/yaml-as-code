@@ -1,11 +1,14 @@
+import { DatabaseNames } from '../database/names.ts'
 import { CheckError } from '../errors.ts'
 import { KEY_TYPES, NATIVE_TYPES } from '../spec/consts.ts'
 import type { Field, Kind, Model, NativeType } from '../spec/types.ts'
 import type { Diagnostic } from '../types.ts'
 import { ManifestLoader } from './load.ts'
 import { References } from './references.ts'
+import { Relations } from './relations.ts'
 import { Rules } from './rules.ts'
 import type { FieldType, Loaded, Resource } from './types.ts'
+import { DefaultValue } from './values.ts'
 
 /** The valid manifests of a project and how they point at each other. */
 export class Graph {
@@ -37,6 +40,9 @@ export class Graph {
     for (const resource of graph.byId.values()) {
       graph.check(resource)
     }
+
+    graph.inherit()
+    graph.checkDatabaseNames()
 
     if (graph.diagnostics.length > 0) {
       throw new CheckError(graph.diagnostics)
@@ -215,32 +221,162 @@ export class Graph {
     }
   }
 
+  /** What a model declares itself. */
   private checkModel(resource: Resource, model: Model): void {
+    // Compared as columns: `userID` and `userId` would be the same one.
     this.unique(
       resource,
       [
         ...model.fields.map((field, index): [string, PropertyKey[]] => [
-          field.name,
+          DatabaseNames.column(field.name),
           ['fields', index, 'name'],
         ]),
-        ...model.relationships.map((item, index): [string, PropertyKey[]] => [
-          `${item.name}Id`,
-          ['relationships', index, 'name'],
+        ...Relations.toOne(model).map((item): [string, PropertyKey[]] => [
+          DatabaseNames.column(`${item.name}Id`),
+          ['relationships', item.index, 'name'],
         ]),
       ],
-      'field',
+      'column',
+    )
+
+    this.unique(
+      resource,
+      model.relationships.map((item, index) => [
+        item.name,
+        ['relationships', index, 'name'],
+      ]),
+      'relationship',
     )
 
     model.fields.forEach((field, index) => {
       this.checkField(resource, field, index)
     })
 
-    model.relationships.forEach((item, index) => {
-      this.resolve(resource, ['relationships', index, 'model'], item.model, [
-        'model',
-      ])
-    })
+    for (const item of Relations.toOne(model)) {
+      const path = ['relationships', item.index, 'model']
+      this.resolve(resource, path, item.model, ['model'])
+    }
 
+    for (const item of Relations.toMany(model)) {
+      this.checkToMany(resource, item.index, item.model)
+    }
+  }
+
+  /**
+   * Gives each model with `extends` the members of its base, then checks what
+   * only the whole model can tell.
+   */
+  private inherit(): void {
+    const declared = new Map(this.byId)
+    const done = new Set<string>()
+
+    const whole = (id: string, trail: string[]): Resource => {
+      const resource = this.byId.get(id) as Resource
+      const own = declared.get(id)?.manifest
+
+      if (done.has(id) || own?.kind !== 'model' || !own.extends) {
+        return resource
+      }
+
+      const base = this.resolve(resource, ['extends'], own.extends, ['model'])
+
+      if (!base) {
+        return resource
+      }
+
+      if (base.id === id || trail.includes(base.id)) {
+        this.report(resource, ['extends'], 'extends makes a cycle')
+
+        return resource
+      }
+
+      const merged = this.merge(resource, own, whole(base.id, [...trail, id]))
+      this.byId.set(id, merged)
+      done.add(id)
+
+      return merged
+    }
+
+    for (const id of declared.keys()) {
+      whole(id, [])
+    }
+
+    for (const resource of this.byId.values()) {
+      if (resource.manifest.kind === 'model') {
+        this.checkWhole(resource, resource.manifest, declared.get(resource.id))
+      }
+    }
+  }
+
+  /** The members of the base come first, with references that still hold. */
+  private merge(resource: Resource, own: Model, base: Resource): Resource {
+    const parent = base.manifest as Model
+    const full = (text: string, accepted: Kind[]) =>
+      this.lookup(base, text, accepted)?.id ?? text
+
+    const fields = parent.fields.map((field) => ({
+      ...field,
+      type: Graph.isNative(field.type)
+        ? field.type
+        : full(field.type, ['custom_field_type', 'enum']),
+    }))
+
+    const relationships = parent.relationships.map((item) => ({
+      ...item,
+      model: Array.isArray(item.model)
+        ? ([full(item.model[0], ['model'])] as [string])
+        : full(item.model, ['model']),
+    }))
+
+    const inherited = new Set([
+      ...fields.map((field) => DatabaseNames.column(field.name)),
+      ...Relations.toOne(parent).map((item) =>
+        DatabaseNames.column(`${item.name}Id`),
+      ),
+      ...relationships.map((item) => item.name),
+    ])
+
+    const redeclared = (name: string, path: PropertyKey[]) => {
+      const taken = inherited.has(name)
+
+      if (taken) {
+        this.report(resource, path, `\`${name}\` is already in ${base.name}`)
+      }
+
+      return !taken
+    }
+
+    return {
+      ...resource,
+      base: base.id,
+      manifest: {
+        ...own,
+        fields: [
+          ...fields,
+          ...own.fields.filter((field, index) =>
+            redeclared(DatabaseNames.column(field.name), [
+              'fields',
+              index,
+              'name',
+            ]),
+          ),
+        ],
+        relationships: [
+          ...relationships,
+          ...own.relationships.filter((item, index) =>
+            redeclared(item.name, ['relationships', index, 'name']),
+          ),
+        ],
+        unique: [...parent.unique, ...own.unique],
+      },
+    }
+  }
+
+  private checkWhole(
+    resource: Resource,
+    model: Model,
+    declared: Resource | undefined,
+  ): void {
     const keys = model.fields.filter((field) => field.primary_key).length
 
     if (keys !== 1) {
@@ -249,6 +385,150 @@ export class Graph {
         ['fields'],
         `a model needs exactly one field with \`primary_key: true\`, and has ${keys}`,
       )
+    }
+
+    const own = declared?.manifest as Model | undefined
+    this.checkUnique(resource, model, own?.unique ?? [])
+  }
+
+  private checkToMany(resource: Resource, index: number, text: string): void {
+    const path = ['relationships', index, 'model']
+    const target = this.resolve(resource, path, text, ['model'])
+
+    if (
+      target &&
+      DatabaseNames.column(target.name) === DatabaseNames.column(resource.name)
+    ) {
+      this.report(
+        resource,
+        path,
+        'many to many between models of the same name is not supported: ' +
+          'declare a model for the join',
+      )
+    }
+  }
+
+  /** `own` is what the manifest itself writes; the model has the rest too. */
+  private checkUnique(
+    resource: Resource,
+    model: Model,
+    own: Model['unique'],
+  ): void {
+    const names = new Set([
+      ...model.fields.map((field) => field.name),
+      ...Relations.toOne(model).map((item) => item.name),
+    ])
+
+    const seen = new Set<string>()
+
+    const inherited = model.unique.length - own.length
+
+    model.unique.forEach((entry, position) => {
+      const index = position - inherited
+      const columns = [entry].flat()
+      const path = ['unique', index]
+
+      for (const name of columns) {
+        if (!names.has(name)) {
+          this.report(
+            resource,
+            path,
+            `unique: \`${name}\` is not a field or a relationship to one record`,
+          )
+        }
+      }
+
+      const key = [...columns].sort().join()
+
+      if (seen.has(key) || new Set(columns).size !== columns.length) {
+        this.report(resource, path, `unique: \`${key}\` is repeated`)
+      }
+
+      seen.add(key)
+    })
+  }
+
+  private checkDefault(resource: Resource, field: Field): string[] {
+    const value = field.default
+
+    if (value === undefined) {
+      return []
+    }
+
+    if (field.primary_key) {
+      return ['a primary key takes no default']
+    }
+
+    const type = this.fieldType(resource, field.type)
+
+    if (type.form === 'enum') {
+      const manifest = type.resource.manifest
+      const values = manifest.kind === 'enum' ? manifest.values : []
+
+      return values.some((item) => item.name === value)
+        ? []
+        : [`the default must be the name of a value of ${type.resource.name}`]
+    }
+
+    const custom =
+      type.form === 'custom' &&
+      type.resource.manifest.kind === 'custom_field_type'
+        ? [type.resource.manifest]
+        : []
+
+    return DefaultValue.check(type.type, value, [...custom, field])
+  }
+
+  /**
+   * In a schema, tables and enum types share their names; two modules must not
+   * share a schema.
+   */
+  private checkDatabaseNames(): void {
+    const owners = new Map<string, string>()
+    const modules = new Map<string, string>()
+
+    const claim = (resource: Resource, path: PropertyKey[], name: string) => {
+      const key = `${DatabaseNames.schema(resource.module)}.${name}`
+      const other = owners.get(key)
+
+      if (other) {
+        this.report(resource, path, `\`${key}\` is already used by ${other}`)
+      }
+
+      owners.set(key, resource.id)
+    }
+
+    for (const resource of this.byId.values()) {
+      const { manifest } = resource
+
+      if (manifest.kind === 'custom_field_type') {
+        continue
+      }
+
+      const schema = DatabaseNames.schema(resource.module)
+      const module = modules.get(schema) ?? resource.module
+
+      if (module !== resource.module) {
+        this.report(
+          resource,
+          ['module'],
+          `modules ${module} and ${resource.module} give the same schema \`${schema}\``,
+        )
+      }
+
+      modules.set(schema, module)
+
+      if (manifest.kind === 'enum') {
+        claim(resource, ['name'], DatabaseNames.enum(resource.name))
+        continue
+      }
+
+      claim(resource, ['name'], DatabaseNames.table(manifest))
+
+      for (const item of Relations.toMany(manifest)) {
+        const table = DatabaseNames.joinTable(manifest, item.name)
+        claim(resource, ['relationships', item.index, 'name'], table)
+      }
     }
   }
 
@@ -277,6 +557,10 @@ export class Graph {
 
     for (const problem of Rules.check(type, field)) {
       this.report(resource, path, `${label}: ${problem}`)
+    }
+
+    for (const problem of this.checkDefault(resource, field)) {
+      this.report(resource, [...path, 'default'], `${label}: ${problem}`)
     }
 
     if (!field.primary_key) {

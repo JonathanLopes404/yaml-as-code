@@ -1,0 +1,15 @@
+kind: model
+name: Order
+module: orders
+description: A purchase.
+unique: [code, [user, number]]
+fields:
+  - { name: id, description: Identifier., type: integer, primary_key: true }
+  - { name: code, description: Public code., type: string, max_length: 12 }
+  - { name: number, description: Number for the user., type: integer }
+  - { name: status, description: Status., type: OrderStatus, default: OPEN }
+  - { name: note, description: "Buyer's note.", type: string, default: "it's" }
+  - { name: createdAt, description: Creation., type: datetime, default: now }
+relationships:
+  - { name: user, description: Buyer., type: belongs_to, model: users.User }
+  - { name: tags, description: Labels., type: has, model: [Tag] }

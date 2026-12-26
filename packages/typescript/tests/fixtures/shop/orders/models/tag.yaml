@@ -1,0 +1,7 @@
+kind: model
+name: Tag
+module: orders
+description: A label.
+fields:
+  - { name: id, description: Identifier., type: uuid, primary_key: true }
+  - { name: name, description: Text., type: string }

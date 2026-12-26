@@ -16,8 +16,9 @@ In the folder of your project:
 yac init
 ```
 
-It creates `yac.yaml`, the `manifests/` folder and a skill for AI agents in
-`.claude/skills/yac/`. It never overwrites a file.
+It creates `yac.yaml` (with `database: postgres`; remove the line if you do not
+want the [database layer](database.md)), the `manifests/` folder and the
+[instructions for AI agents](commands.md#init). It never overwrites a file.
 
 ## Write a manifest
 
@@ -56,6 +57,10 @@ This writes:
 src/modules/users/entities/user/index.ts
 src/modules/users/entities/user/types.ts
 tests/unit/modules/users/entities/user/index.test.ts
+src/infra/kysely/types/users.ts
+src/infra/kysely/types/index.ts
+migrations/<timestamp>_create_schema_users.ts
+migrations/<timestamp>_create_table_users_users.ts
 ```
 
 The generated test uses [Vitest](https://vitest.dev): install it in your

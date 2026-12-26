@@ -1,0 +1,33 @@
+# Trunk runs every linter: https://docs.trunk.io/reference/trunk-yaml
+version: 0.1
+cli:
+  version: 1.31.0
+plugins:
+  sources:
+    - id: trunk
+      ref: v1.11.0
+      uri: https://github.com/trunk-io/plugins
+runtimes:
+  enabled:
+    - node@24.21.0
+lint:
+  enabled:
+    - biome@2.6.12
+    - eslint@10.17.0
+  ignore:
+    - linters: [ALL]
+      paths:
+        - "**/dist/**"
+        - "**/*.md"
+    # ESLint only has the line-break rules, for TypeScript.
+    - linters: [eslint]
+      paths:
+        - "**/*"
+        - "!**/*.ts"
+actions:
+  # No git hooks: trunk runs when asked.
+  disabled:
+    - trunk-announce
+    - trunk-check-pre-push
+    - trunk-fmt-pre-commit
+    - trunk-upgrade-available

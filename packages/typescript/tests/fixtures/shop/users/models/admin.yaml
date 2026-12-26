@@ -1,0 +1,7 @@
+kind: model
+name: Admin
+module: users
+description: A person who runs the system.
+extends: User
+fields:
+  - { name: level, description: Level., type: integer, default: 1 }

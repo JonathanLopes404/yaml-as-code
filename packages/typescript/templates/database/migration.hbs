@@ -1,0 +1,120 @@
+---
+path: migrations/{{timestamp}}_{{name}}.ts
+---
+{{#*inline "value"}}
+{{#if isNow}}sql`now()`{{else if isUuid}}sql`gen_random_uuid()`{{else}}{{quote value}}{{/if}}
+{{~/inline}}
+{{#*inline "type"}}
+{{#if enumType}}sql`${sql.id('{{enumType.schema}}', '{{enumType.name}}')}`{{else}}'{{sqlType}}'{{/if}}
+{{~/inline}}
+{{#*inline "column"}}
+.addColumn('{{name}}', {{> type}}{{#if modified}}, (column) =>
+  column{{#if primaryKey}}.primaryKey(){{/if}}{{#if notNull}}.notNull(){{/if}}{{#if default}}.defaultTo({{> value default}}){{/if}},
+{{/if}})
+{{/inline}}
+{{#*inline "step"}}
+{{#if createSchema}}
+await db.schema.createSchema('{{schema}}').execute()
+{{else if dropSchema}}
+await db.schema.dropSchema('{{schema}}').execute()
+{{else if createEnum}}
+await db.schema
+  .createType('{{schema}}.{{name}}')
+  .asEnum([{{#each values}}{{quote this}}{{#unless @last}}, {{/unless}}{{/each}}])
+  .execute()
+{{else if dropEnum}}
+await db.schema.dropType('{{schema}}.{{name}}').execute()
+{{else if addEnumValue}}
+await sql`alter type ${sql.id('{{schema}}', '{{name}}')} add value ${sql.lit({{quote value}})}`.execute(
+  db,
+)
+{{else if createTable}}
+await db.schema
+  .createTable('{{schema}}.{{table}}')
+{{#each columns}}
+  {{> column}}
+{{/each}}
+{{#if inherits}}
+  .modifyEnd(sql`inherits (${sql.table('{{inherits.schema}}.{{inherits.table}}')})`)
+  .execute()
+{{else}}
+{{#if compositeKey}}
+  .addPrimaryKeyConstraint('{{table}}_pkey', [{{#each compositeKey}}'{{this}}'{{#unless @last}}, {{/unless}}{{/each}}])
+{{/if}}
+  .execute()
+{{/if}}
+{{else if dropTable}}
+await db.schema.dropTable('{{schema}}.{{table}}').execute()
+{{else if addColumn}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+{{#with column}}
+  {{> column}}
+{{/with}}
+  .execute()
+{{else if dropColumn}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+  .dropColumn('{{name}}')
+  .execute()
+{{else if setDefault}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+  .alterColumn('{{column}}', (column) =>
+    {{#if default}}column.setDefault({{> value default}}){{else}}column.dropDefault(){{/if}},
+  )
+  .execute()
+{{else if addForeignKey}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+  .addForeignKeyConstraint(
+    '{{name}}',
+    ['{{column}}'],
+    '{{targetSchema}}.{{targetTable}}',
+    ['{{targetColumn}}'],
+{{#if cascade}}
+    (constraint) => constraint.onDelete('cascade'),
+{{/if}}
+  )
+  .execute()
+{{else if addUnique}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+  .addUniqueConstraint('{{name}}', [{{#each columns}}'{{this}}'{{#unless @last}}, {{/unless}}{{/each}}])
+  .execute()
+{{else if dropConstraint}}
+await db.schema
+  .alterTable('{{schema}}.{{table}}')
+  .dropConstraint('{{name}}')
+  .execute()
+{{else}}
+throw new Error({{quote reason}})
+{{/if}}
+{{/inline}}
+{{#*inline "statements"}}
+{{#each steps}}
+{{#unless @first}}
+
+{{/unless}}
+  {{> step}}
+{{#if inherits}}
+{{#if compositeKey}}
+
+  // The key is over an inherited column.
+  await db.schema
+    .alterTable('{{schema}}.{{table}}')
+    .addPrimaryKeyConstraint('{{table}}_pkey', [{{#each compositeKey}}'{{this}}'{{#unless @last}}, {{/unless}}{{/each}}])
+    .execute()
+{{/if}}
+{{/if}}
+{{/each}}
+{{/inline}}
+import { type Kysely{{#if usesSql}}, sql{{/if}} } from 'kysely'
+
+export async function up({{#unless up.usesDatabase}}_{{/unless}}db: Kysely<unknown>): Promise<void> {
+{{> statements up}}
+}
+
+export async function down({{#unless down.usesDatabase}}_{{/unless}}db: Kysely<unknown>): Promise<void> {
+{{> statements down}}
+}

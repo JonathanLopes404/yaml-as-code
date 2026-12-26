@@ -15,4 +15,21 @@ export const TEMPLATES = {
   custom_field_type: [],
 }
 
+export const DATABASE_TEMPLATES = {
+  module: 'database/types/module',
+  index: 'database/types/index',
+  migration: 'database/migration',
+}
+
+/** The TypeScript type of a column, by its Postgres type without the size. */
+export const COLUMN_TYPES: Record<string, string> = {
+  serial: 'number',
+  integer: 'number',
+  boolean: 'boolean',
+  uuid: 'string',
+  varchar: 'string',
+  date: 'Date',
+  timestamptz: 'Date',
+}
+
 export const LINE_WIDTH = 80

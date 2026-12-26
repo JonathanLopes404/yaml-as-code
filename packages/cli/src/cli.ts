@@ -1,8 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Config, Init, Project, Report, YacError } from '@yaml-as-code/core'
+import {
+  Config,
+  Init,
+  type Options,
+  Project,
+  Report,
+  YacError,
+} from '@yaml-as-code/core'
 import { Command } from 'commander'
-import { LANGUAGES, SKILL_DIRECTORY } from './consts.ts'
+import { AGENTS_DIRECTORY, LANGUAGES, SKILL_DIRECTORY } from './consts.ts'
+
+type PlanOptions = Options & { check?: boolean }
 
 export class Cli {
   static async run(argv: string[]): Promise<void> {
@@ -41,6 +50,7 @@ export class Cli {
         await Init.run(root(), Config.find(options.language, LANGUAGES), {
           ...(options.templates && { templates: true }),
           skill: SKILL_DIRECTORY,
+          agents: AGENTS_DIRECTORY,
         })
 
         console.log('Ready. Write your manifests in manifests/, then: yac plan')
@@ -59,7 +69,8 @@ export class Cli {
       .description('show what sync would apply, without writing anything')
       .option('--check', 'exit with 1 when sync would change something')
       .option('--force', 'plan to take over files yac does not manage')
-      .action(async (options: { check?: boolean; force?: boolean }) => {
+      .option('--allow-destructive', 'plan migrations that drop data')
+      .action(async (options: PlanOptions) => {
         const plan = await project().plan(options)
         console.log(Report.render(plan))
 
@@ -72,7 +83,9 @@ export class Cli {
       .command('sync')
       .description('apply the manifests to the code: only what changed')
       .option('--force', 'take over unmanaged files and delete edited ones')
-      .action(async (options: { force?: boolean }) => {
+      .option('--allow-destructive', 'write migrations that drop data')
+      .option('--no-migration', 'record the database change, write no file')
+      .action(async (options: Options) => {
         const plan = await project().sync(options)
         console.log(Report.render(plan))
 

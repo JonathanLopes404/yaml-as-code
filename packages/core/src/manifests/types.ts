@@ -7,7 +7,10 @@ export interface Resource {
   kind: Kind
   module: string
   name: string
+  /** For a model with `extends`, it already holds what it inherits. */
   manifest: Manifest
+  /** The id of the model it extends. */
+  base?: string
   /** The file it was read from, relative to the project. */
   file: string
   /** The line of a property of the manifest, for error messages. */
@@ -26,3 +29,30 @@ export type FieldType =
   | { form: 'native'; type: NativeType }
   | { form: 'custom'; type: NativeType; resource: Resource }
   | { form: 'enum'; resource: Resource }
+
+/** The limits on a value. */
+export interface ValueRules {
+  length?: number
+  min_length?: number
+  max_length?: number
+  regex?: string
+  min?: number
+  max?: number
+}
+
+/** A relationship that adds a column to its model. */
+export interface ToOne {
+  /** Its position in `relationships`, for error messages. */
+  index: number
+  name: string
+  description: string
+  model: string
+  required: boolean
+}
+
+/** A many to many relationship. */
+export interface ToMany {
+  index: number
+  name: string
+  model: string
+}

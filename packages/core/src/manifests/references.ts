@@ -17,6 +17,7 @@ export class References {
     const first = parts[0] as Kind
     const kind =
       parts.length > 1 && KINDS.includes(first) ? (parts.shift() as Kind) : null
+
     const name = parts.pop() ?? ''
 
     return {

@@ -8,19 +8,38 @@ path: src/modules/{{modulePath}}/entities/{{kebab name}}/index.ts
 export * from '{{typesFrom}}'
 
 /** {{description}} */
-export class {{name}} {
-  private constructor(private readonly props: New{{name}}Props) {}
+export class {{name}}{{#if base}} extends {{base.name}}{{/if}} {
+{{#if base}}
+  declare protected readonly props: {{stateType}}
+
+  {{#if extended}}protected{{else}}private{{/if}} constructor(props: {{stateType}}) {
+    super(props)
+  }
+{{else if extended}}
+  protected constructor(protected readonly props: {{stateType}}) {}
+{{else}}
+  private constructor(private readonly props: {{stateType}}) {}
+{{/if}}
 
   /** A new {{name}}: its key may still be missing. */
   static create(props: New{{name}}Props): {{name}} {
+{{#if defaults.length}}
+    return new {{name}}({
+      ...props,
+{{#each defaults}}
+      {{name}}: {{default.expression}},
+{{/each}}
+    })
+{{else}}
     return new {{name}}(props)
+{{/if}}
   }
 
   /** Rebuilds a {{name}} from what was stored. */
   static restore(props: {{name}}Props): {{name}} {
     return new {{name}}(props)
   }
-{{#each fields}}
+{{#each ownFields}}
 
   get {{name}}(): {{type}}{{#if nullable}} | null{{/if}}{{#if primaryKey}} | undefined{{/if}} {
     return this.props.{{name}}

@@ -2,14 +2,30 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { YAC_FOLDER } from '../consts.ts'
+import type { Snapshot } from '../database/types.ts'
 import { YacError } from '../errors.ts'
 import { SafePath } from '../paths.ts'
 import type { State } from './types.ts'
+
+const snapshot = z.looseObject({
+  schemas: z.array(z.string()),
+  enums: z.array(z.looseObject({ schema: z.string(), name: z.string() })),
+  tables: z.record(
+    z.string(),
+    z.looseObject({ columns: z.array(z.unknown()) }),
+  ),
+})
 
 const schema = z.strictObject({
   version: z.literal(1),
   resources: z.record(z.string(), z.record(z.string(), z.string())),
   conflicts: z.array(z.string()),
+  database: z
+    .custom<Snapshot>(
+      (value) => snapshot.safeParse(value).success,
+      'not a database snapshot',
+    )
+    .optional(),
 })
 
 /** Reads and writes `.yac/state.json` and the `.yac/base` copies. */
@@ -32,7 +48,7 @@ export class StateStore {
     let state: State
 
     try {
-      state = schema.parse(JSON.parse(text))
+      state = schema.parse(JSON.parse(text)) as State
     } catch {
       throw new YacError(
         `${YAC_FOLDER}/state.json is damaged: restore it from git`,

@@ -1,8 +1,16 @@
 export { Config } from './config.ts'
+export { DatabaseNames } from './database/names.ts'
+export type * from './database/types.ts'
 export { CheckError, YacError } from './errors.ts'
 export { Init } from './init.ts'
-export type { ContextInput, Language } from './language.ts'
+export type {
+  ContextInput,
+  DatabaseInput,
+  DatabaseTemplates,
+  Language,
+} from './language.ts'
 export type { Graph } from './manifests/graph.ts'
+export { Relations } from './manifests/relations.ts'
 export type { FieldType, Resource } from './manifests/types.ts'
 export { Naming } from './naming.ts'
 export { Project } from './project.ts'

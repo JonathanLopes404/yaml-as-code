@@ -20,4 +20,7 @@ This version generates **TypeScript** from three kinds:
 | [`enum`](spec/enum.md) | A set of values |
 | [`custom_field_type`](spec/custom-field-type.md) | A field type with a name and rules |
 
+With `database: postgres`, models also become [tables and
+migrations](database.md).
+
 Start with [getting started](getting-started.md).

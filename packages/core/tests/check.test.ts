@@ -47,6 +47,7 @@ describe('Project', () => {
         'module: companies',
         'module: companies.legal',
       )
+
       await sandbox.replace(
         USER,
         'companies.Company',
