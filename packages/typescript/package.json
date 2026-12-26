@@ -1,0 +1,26 @@
+{
+  "name": "@yaml-as-code/typescript",
+  "version": "0.1.0",
+  "description": "TypeScript code generation for YAML as Code.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@yaml-as-code/core": "workspace:*"
+  }
+}

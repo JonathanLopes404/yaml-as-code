@@ -1,0 +1,28 @@
+---
+path: tests/unit/modules/{{modulePath}}/entities/{{kebab name}}/index.test.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+describe('{{name}}', () => {
+  const props = {
+{{#each fields}}
+    {{name}}: {{sample}},
+{{/each}}
+  }
+
+  describe('create', () => {
+    it('starts without a key', () => {
+      // Arrange
+      // Act
+      const entity = {{name}}.create(props)
+
+      // Assert
+      expect(entity.{{key.name}}).toBeUndefined()
+{{#each fields}}
+      expect(entity.{{name}}).toEqual({{sample}})
+{{/each}}
+    })
+  })
+})

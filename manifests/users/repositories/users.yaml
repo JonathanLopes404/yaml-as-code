@@ -1,5 +1,0 @@
-kind: repository
-name: UsersRepository
-module: users
-description: Persistence of users.
-model: User

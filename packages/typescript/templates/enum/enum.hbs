@@ -1,0 +1,12 @@
+---
+path: src/modules/{{modulePath}}/enums/{{kebab name}}.ts
+---
+/** {{description}} */
+export enum {{name}} {
+{{#each values}}
+{{#if description}}
+  /** {{description}} */
+{{/if}}
+  {{name}} = {{literal}},
+{{/each}}
+}

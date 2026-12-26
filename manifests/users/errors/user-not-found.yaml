@@ -1,4 +1,0 @@
-kind: error
-name: UserNotFound
-module: users
-description: There is no user with this id.
