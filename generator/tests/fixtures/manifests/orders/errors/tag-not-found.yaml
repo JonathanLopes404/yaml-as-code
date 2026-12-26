@@ -1,4 +1,0 @@
-kind: error
-name: TagNotFound
-module: orders
-description: One of the tags does not exist.

@@ -1,0 +1,25 @@
+{
+  "name": "@yaml-as-code/cli",
+  "version": "0.1.0",
+  "description": "The yac command: generate code from YAML manifests.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "yac": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/assets.mjs"
+  },
+  "dependencies": {
+    "@yaml-as-code/core": "workspace:*",
+    "@yaml-as-code/typescript": "workspace:*",
+    "commander": "^15.1.0"
+  }
+}

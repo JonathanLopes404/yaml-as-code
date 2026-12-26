@@ -1,9 +1,0 @@
-node_modules
-.git
-.env
-.generator
-coverage
-docs
-tests
-generator
-manifests

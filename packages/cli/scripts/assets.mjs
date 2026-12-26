@@ -1,0 +1,11 @@
+// Packs the skill `yac init` installs: SKILL.md plus the documentation.
+import { chmod, cp, rm } from 'node:fs/promises'
+import path from 'node:path'
+
+const root = path.resolve(import.meta.dirname, '../../..')
+const skill = path.resolve(import.meta.dirname, '../assets/skills/yac')
+
+await rm(skill, { recursive: true, force: true })
+await cp(path.join(root, 'skills/yac'), skill, { recursive: true })
+await cp(path.join(root, 'docs'), path.join(skill, 'docs'), { recursive: true })
+await chmod(path.resolve(import.meta.dirname, '../dist/bin.js'), 0o755)

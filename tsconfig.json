@@ -1,29 +1,11 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ESNext"],
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "strict": true,
     "noEmit": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "experimentalDecorators": true,
-    "types": ["node"],
     "paths": {
-      "@/*": ["./src/*"],
-      "@tests/*": ["./tests/*"],
-      "@core/*": ["./src/modules/core/*"],
-      "@orders/*": ["./src/modules/orders/*"],
-      "@users/*": ["./src/modules/users/*"]
+      "@yaml-as-code/core": ["./packages/core/src/index.ts"],
+      "@yaml-as-code/typescript": ["./packages/typescript/src/index.ts"]
     }
   },
-  "include": [
-    "src",
-    "generator",
-    "tests",
-    "migrations",
-    "scripts",
-    "vitest.config.ts"
-  ]
+  "include": ["packages/*/src", "packages/*/tests", "vitest.config.ts"]
 }

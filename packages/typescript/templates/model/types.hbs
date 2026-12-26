@@ -1,0 +1,19 @@
+---
+path: src/modules/{{modulePath}}/entities/{{kebab name}}/types.ts
+---
+{{#if imports.length}}
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+{{/if}}
+export interface {{name}}Props {
+{{#each fields}}
+  /** {{description}} */
+  {{name}}: {{type}}{{#if nullable}} | null{{/if}}
+{{/each}}
+}
+
+/** What it takes to create a {{name}}: the key may come later. */
+export type New{{name}}Props = Omit<{{name}}Props, '{{key.name}}'> &
+  Partial<Pick<{{name}}Props, '{{key.name}}'>>

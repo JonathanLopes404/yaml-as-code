@@ -1,0 +1,29 @@
+---
+path: src/modules/{{modulePath}}/entities/{{kebab name}}/index.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+export * from '{{typesFrom}}'
+
+/** {{description}} */
+export class {{name}} {
+  private constructor(private readonly props: New{{name}}Props) {}
+
+  /** A new {{name}}: its key may still be missing. */
+  static create(props: New{{name}}Props): {{name}} {
+    return new {{name}}(props)
+  }
+
+  /** Rebuilds a {{name}} from what was stored. */
+  static restore(props: {{name}}Props): {{name}} {
+    return new {{name}}(props)
+  }
+{{#each fields}}
+
+  get {{name}}(): {{type}}{{#if nullable}} | null{{/if}}{{#if primaryKey}} | undefined{{/if}} {
+    return this.props.{{name}}
+  }
+{{/each}}
+}
