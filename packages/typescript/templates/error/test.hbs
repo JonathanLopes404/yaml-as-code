@@ -1,0 +1,22 @@
+---
+path: tests/unit/modules/{{modulePath}}/errors/{{kebab name}}.test.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+describe('{{name}}', () => {
+  it('is an Error with a fixed message{{#if fields.length}} and its fields{{/if}}', () => {
+    // Arrange
+    // Act
+    const error = new {{name}}({{#each fields}}{{sample}}{{#unless @last}}, {{/unless}}{{/each}})
+
+    // Assert
+    expect(error).toBeInstanceOf(Error)
+    expect(error.name).toBe('{{name}}')
+    expect(error.message).toBe('{{message}}')
+{{#each fields}}
+    expect(error.{{name}}).toEqual({{sample}})
+{{/each}}
+  })
+})

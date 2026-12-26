@@ -1,0 +1,31 @@
+---
+path: src/modules/{{modulePath}}/errors/{{kebab name}}.ts
+---
+{{#if imports.length}}
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+{{/if}}
+/** {{description}} */
+export class {{name}} extends Error {
+{{#if fields.length}}
+  constructor(
+{{#each fields}}
+    /** {{description}} */
+    readonly {{name}}: {{type}}{{#if nullable}} | null{{/if}},
+{{/each}}
+  ) {
+{{else}}
+  constructor() {
+{{/if}}
+{{#if wraps}}
+    super(
+      '{{message}}',
+    )
+{{else}}
+    super('{{message}}')
+{{/if}}
+    this.name = '{{name}}'
+  }
+}

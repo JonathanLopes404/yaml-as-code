@@ -169,14 +169,37 @@ describe('database', { timeout: 30_000 }, () => {
     expect(left.rows).toEqual([])
   })
 
+  it('writes the errors, with their fields and tests', async () => {
+    // Arrange
+    // Act
+    await sandbox.project.sync()
+
+    // Assert
+    const error = await sandbox.read(
+      'src/modules/orders/errors/order-code-already-in-use.ts',
+    )
+
+    expect(error).toContain('readonly status: OrderStatus,')
+    expect(error).toContain('readonly role: Role | null,')
+    expect(error).toContain("super('Order code already in use')")
+
+    const test = await sandbox.read(
+      'tests/unit/modules/orders/errors/order-code-already-in-use.test.ts',
+    )
+
+    expect(test).toContain("new OrderCodeAlreadyInUse('sample', ")
+    expect(test).not.toContain('import { Role }')
+    await expect(typecheck()).resolves.toMatchObject({ stdout: '' })
+  })
+
   it('makes the class of a child extend the class of its base', async () => {
     // Arrange: three levels, with a default and an enum from the top, and a
     // child with the same name as its base.
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique: [email]',
+      'unique:',
       `  - { name: kind, description: K., type: Role, default: ADMIN }
-unique: [email]`,
+unique:`,
     )
 
     await sandbox.write(
@@ -250,10 +273,10 @@ unique: [email]`,
     // Arrange
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique: [email]',
-      `unique: [email]
-relationships:
-  - { name: lastOrder, description: L., type: belongs_to, model: orders.Order, required: false }`,
+      'unique:',
+      `relationships:
+  - { name: lastOrder, description: L., type: belongs_to, model: orders.Order, required: false }
+unique:`,
     )
 
     // Act
@@ -275,9 +298,10 @@ relationships:
     const created = await migrations()
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique: [email]',
+      'unique:\n  - { fields: email,',
       `  - { name: nickname, description: Nick., type: string, required: false }
-unique: [email, nickname]`,
+unique:
+  - { fields: [email, nickname],`,
     )
 
     await sandbox.write(
@@ -355,9 +379,10 @@ unique: [email, nickname]`,
     await sandbox.project.sync()
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique: [email]',
+      'unique:\n  - { fields: email,',
       `  - { name: nickname, description: Nick., type: string, required: false }
-unique: [email, nickname]`,
+unique:
+  - { fields: [email, nickname],`,
     )
 
     await sandbox.replace(

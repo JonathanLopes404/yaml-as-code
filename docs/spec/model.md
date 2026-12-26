@@ -97,11 +97,19 @@ to your code.
 ## Unique
 
 ```yaml
-unique: [code, [user, number]]
+unique:
+  - fields: code
+    error: OrderCodeAlreadyInUse
+  - fields: [user, number]
 ```
 
-Each item is a name, or a list of names that are unique together. A name is a
-field or a `belongs_to`.
+| Property | Required | Meaning |
+|---|---|---|
+| `fields` | yes | A name, or a list of names that are unique together. A name is a field or a `belongs_to` |
+| `error` | no | A [reference](references.md) to the [error](error.md) that a repeated value stands for |
+
+No generated code throws the `error` yet: catch the refusal of the database and
+throw it yourself.
 
 ## Extends
 

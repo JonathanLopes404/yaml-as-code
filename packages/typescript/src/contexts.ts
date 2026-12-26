@@ -1,4 +1,5 @@
 import { type ContextInput, Naming, type Resource } from '@yaml-as-code/core'
+import { LINE_WIDTH } from './consts.ts'
 import { Imports } from './imports.ts'
 import { Literals } from './literals.ts'
 import { Properties } from './properties.ts'
@@ -27,6 +28,12 @@ export class Contexts {
 
       case 'model/test':
         return { ...base, ...Contexts.test(input) }
+
+      case 'error/error':
+        return { ...base, ...Contexts.error(input) }
+
+      case 'error/test':
+        return { ...base, ...Contexts.errorTest(input) }
 
       default:
         throw new Error(`No data for the template ${template}`)
@@ -305,6 +312,68 @@ export class Contexts {
           ...property,
           sample: property.nullable ? 'null' : property.sample,
         })),
+    }
+  }
+
+  /** Fixed, for logs: what varies goes in the fields, never in the text. */
+  private static message(name: string): string {
+    const text = Naming.snake(name.replace(/(?<=.)Error$/, ''))
+
+    return text.charAt(0).toUpperCase() + text.slice(1).replaceAll('_', ' ')
+  }
+
+  private static error(input: ContextInput) {
+    const { resource, pathOf } = input
+    const file = pathOf('error/error', resource)
+    const { properties, imports } = Contexts.properties(
+      input,
+      file,
+      [resource.name],
+      true,
+    )
+
+    const message = Contexts.message(resource.name)
+
+    return {
+      imports: Imports.sort(imports),
+      message,
+      /** Whether `super('…')` does not fit in one line. */
+      wraps: `    super('${message}')`.length > LINE_WIDTH,
+      fields: Contexts.commented(properties),
+    }
+  }
+
+  private static errorTest(input: ContextInput) {
+    const { resource, pathOf } = input
+    const file = pathOf('error/test', resource)
+    const from = Imports.specifier(file, pathOf('error/error', resource))
+    const { properties, imports } = Contexts.properties(
+      input,
+      file,
+      [resource.name, 'describe', 'expect', 'it'],
+      false,
+    )
+
+    const fields = properties.map((property) => ({
+      ...property,
+      sample: property.nullable ? 'null' : property.sample,
+    }))
+
+    return {
+      imports: Imports.sort([
+        Imports.statement('vitest', ['describe', 'expect', 'it'], false),
+        Imports.statement(from, [resource.name], false),
+        // A field that may be null needs no value of its enum.
+        ...imports.filter((statement) =>
+          fields.some((field) =>
+            statement.names.some((name) =>
+              field.sample.startsWith(`${name.split(' as ').at(-1)}.`),
+            ),
+          ),
+        ),
+      ]),
+      message: Contexts.message(resource.name),
+      fields,
     }
   }
 

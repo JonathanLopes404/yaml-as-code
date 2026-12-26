@@ -31,6 +31,7 @@ The documentation is in `docs/`, next to this file:
 | Entities, fields, relationships, types | [model](docs/spec/model.md) |
 | Enums | [enum](docs/spec/enum.md) |
 | Named field types | [custom_field_type](docs/spec/custom-field-type.md) |
+| Domain errors | [error](docs/spec/error.md) |
 | Pointing at another manifest | [references](docs/spec/references.md) |
 | Changing what is generated or where | [templates](docs/templates.md) |
 | Tables and migrations | [database](docs/database.md) |

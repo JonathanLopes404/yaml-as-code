@@ -61,6 +61,39 @@ describe('Project', () => {
       await expect(check).resolves.toBeUndefined()
     })
 
+    it.each([
+      ['{ fields: name, error: Nope }', 'looked for error `Nope`'],
+      ['{ fields: name, error: UserRole }', 'is an enum'],
+      ['name', 'unique'],
+    ])('refuses the unique `%s`', async (entry, message) => {
+      // Arrange
+      await sandbox.replace(
+        USER,
+        'kind: model',
+        `unique: [${entry}]\nkind: model`,
+      )
+
+      // Act
+      const check = sandbox.project.check()
+
+      // Assert
+      await expect(check).rejects.toThrow(message)
+    })
+
+    it('refuses an error field that `Error` already has', async () => {
+      // Arrange
+      await sandbox.write(
+        'manifests/users/errors/taken.yaml',
+        'kind: error\nname: Taken\nmodule: users\ndescription: T.\nfields:\n  - { name: message, description: M., type: string }\n',
+      )
+
+      // Act
+      const check = sandbox.project.check()
+
+      // Assert
+      await expect(check).rejects.toThrow('already a property of `Error`')
+    })
+
     it('looks for a plain name only in its own module', async () => {
       // Arrange
       await sandbox.replace(USER, 'companies.Company', 'Company')
@@ -83,7 +116,7 @@ describe('Project', () => {
 
       // Assert
       await expect(check).rejects.toThrow(
-        'is a enum, but this property accepts',
+        'is an enum, but this property accepts',
       )
     })
 

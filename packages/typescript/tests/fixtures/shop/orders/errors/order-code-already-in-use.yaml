@@ -1,0 +1,9 @@
+kind: error
+name: OrderCodeAlreadyInUse
+module: orders
+description: Another order already has this code.
+fields:
+  - { name: code, description: The repeated code., type: string }
+  - { name: status, description: Its status., type: OrderStatus }
+  - { name: role, description: Who owns it., type: users.Role, required: false }
+  - { name: since, description: When it was taken., type: date }

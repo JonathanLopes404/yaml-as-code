@@ -1,6 +1,7 @@
 import {
   type Field,
   type Graph,
+  type ManifestOf,
   type Model,
   type NativeType,
   Relations,
@@ -11,14 +12,19 @@ import { Literals } from './literals.ts'
 import type { Default, Property } from './types.ts'
 
 export class Properties {
-  /** The fields of a model, then the foreign keys of its relationships. */
+  /**
+   * The fields of a model or an error, then, for a model, the foreign keys of
+   * its relationships.
+   */
   static of(resource: Resource, graph: Graph): Property[] {
-    const model = resource.manifest as Model
-    const own = model.fields.map((field) =>
+    const manifest = resource.manifest as Model | ManifestOf<'error'>
+    const own = manifest.fields.map((field) =>
       Properties.field(field, resource, graph),
     )
 
-    const keys = Relations.toOne(model).map((item): Property => {
+    const relations = manifest.kind === 'model' ? Relations.toOne(manifest) : []
+
+    const keys = relations.map((item): Property => {
       const target = graph.model(resource, item.model)
 
       return {
@@ -34,7 +40,7 @@ export class Properties {
   }
 
   private static field(
-    field: Field,
+    field: Field | ManifestOf<'error'>['fields'][number],
     resource: Resource,
     graph: Graph,
   ): Property {
@@ -42,13 +48,13 @@ export class Properties {
       name: field.name,
       description: field.description,
       nullable: !field.required,
-      primaryKey: field.primary_key,
+      primaryKey: 'primary_key' in field && field.primary_key,
     }
 
     const type = graph.fieldType(resource, field.type)
 
     if (type.form !== 'enum') {
-      const value = field.default
+      const value = 'default' in field ? field.default : undefined
 
       return {
         ...base,
@@ -68,12 +74,13 @@ export class Properties {
       type: manifest.name,
       sample: `${manifest.name}.${member}`,
       enumResource: type.resource,
-      ...(field.default !== undefined && {
-        default: {
-          expression: `${manifest.name}.${field.default}`,
-          assertion: `toEqual(${manifest.name}.${field.default})`,
-        },
-      }),
+      ...('default' in field &&
+        field.default !== undefined && {
+          default: {
+            expression: `${manifest.name}.${field.default}`,
+            assertion: `toEqual(${manifest.name}.${field.default})`,
+          },
+        }),
     }
   }
 

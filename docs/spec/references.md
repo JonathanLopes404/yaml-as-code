@@ -23,7 +23,8 @@ order: 9
 - **A name without a module never looks elsewhere**, not even in the parent
   module. To reach another module, write it.
 - **The property limits the kind.** `model:` takes a model. `type:` takes a
-  native type, a custom field type or an enum.
-- A module cannot be called `model`, `enum` or `custom_field_type`.
+  native type, a custom field type or an enum. `error:` takes an error.
+- A module cannot be called `model`, `enum`, `custom_field_type` or
+  `error`.
 - Two resources of one kind cannot have the same name in one module.
 - `yac get-references` takes the full form.

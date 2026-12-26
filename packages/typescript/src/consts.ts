@@ -13,6 +13,7 @@ export const TEMPLATES = {
   model: ['model/entity', 'model/types', 'model/test'],
   enum: ['enum/enum'],
   custom_field_type: [],
+  error: ['error/error', 'error/test'],
 }
 
 export const DATABASE_TEMPLATES = {

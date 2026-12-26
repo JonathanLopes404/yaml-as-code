@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   KINDS,
   NATIVE_TYPES,
+  RESERVED_ERROR_FIELD_NAMES,
   RESERVED_FIELD_NAMES,
   RESERVED_TYPE_NAMES,
 } from './consts.ts'
@@ -58,6 +59,19 @@ const field = z.strictObject({
 
 const reference = z.string().min(1)
 
+/** What an error carries: a `readonly` property of its class. */
+const errorField = z.strictObject({
+  name: memberName.refine(
+    (name) => !RESERVED_ERROR_FIELD_NAMES.includes(name),
+    'is already a property of `Error`',
+  ),
+  description,
+  /** A native type, a `custom_field_type` or an `enum`. */
+  type: z.string().min(1),
+  required: z.boolean().default(true),
+  ...rules,
+})
+
 const relationship = z
   .strictObject({
     name: memberName,
@@ -94,11 +108,15 @@ export const manifestSchema = z.discriminatedUnion('kind', [
     fields: z.array(field).default([]),
     /** The default is the plural of the name. */
     table: tableName.optional(),
-    /** Each item is a name, or a list of names that are unique together. */
     unique: z
       .array(
-        z.union([reference, z.array(reference).min(1)], {
-          error: 'must be a name or a list of names',
+        z.strictObject({
+          /** A name, or a list of names that are unique together. */
+          fields: z.union([reference, z.array(reference).min(1)], {
+            error: 'must be a name or a list of names',
+          }),
+          /** The error that a repeated value stands for. */
+          error: reference.optional(),
         }),
       )
       .default([]),
@@ -117,6 +135,12 @@ export const manifestSchema = z.discriminatedUnion('kind', [
         }),
       )
       .min(1),
+  }),
+  z.strictObject({
+    kind: z.literal('error'),
+    name: typeName,
+    ...base,
+    fields: z.array(errorField).default([]),
   }),
   z.strictObject({
     kind: z.literal('custom_field_type'),

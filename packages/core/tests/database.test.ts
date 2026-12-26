@@ -54,8 +54,8 @@ describe('database', () => {
   })
 
   it.each([
-    ['unique: [nope]', 'is not a field'],
-    ['unique: [name, name]', 'is repeated'],
+    ['unique: [{ fields: nope }]', 'is not a field'],
+    ['unique: [{ fields: name }, { fields: name }]', 'is repeated'],
     ['extends: User', 'extends makes a cycle'],
     ['extends: Nope', 'Nope'],
     [

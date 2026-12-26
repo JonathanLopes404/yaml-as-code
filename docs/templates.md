@@ -14,6 +14,8 @@ Each file is written by a [Handlebars](https://handlebarsjs.com) template:
 | `model/types.hbs` | `src/modules/<module>/entities/<name>/types.ts` |
 | `model/test.hbs` | `tests/unit/modules/<module>/entities/<name>/index.test.ts` |
 | `enum/enum.hbs` | `src/modules/<module>/enums/<name>.ts` |
+| `error/error.hbs` | `src/modules/<module>/errors/<name>.ts` |
+| `error/test.hbs` | `tests/unit/modules/<module>/errors/<name>.test.ts` |
 | `database/types/module.hbs` | `src/infra/kysely/types/<module>.ts` |
 | `database/types/index.hbs` | `src/infra/kysely/types/index.ts` |
 | `database/migration.hbs` | `migrations/<timestamp>_<name>.ts` |
@@ -70,6 +72,8 @@ The templates of a manifest get `name`, `module`, `modulePath` and
 | `model/entity.hbs` | `imports[]`, `typesFrom`, `key`, `fields[]`, `ownFields[]`, `base`, `extended`, `defaults[]`, `omitted`, `stateType` |
 | `model/types.hbs` | `imports[]`, `key`, `fields[]`, `ownFields[]`, `base`, `defaults[]`, `omitted`, `stateType` |
 | `model/test.hbs` | `imports[]`, `key`, `base`, `fields[]` without the key and the defaults, `defaults[]` |
+| `error/error.hbs` | `imports[]`, `fields[]`, `message`, `wraps` (`super` does not fit in a line) |
+| `error/test.hbs` | `imports[]`, `fields[]`, `message` |
 
 - `imports[]`: `from`, `names[]`, `typeOnly`.
 - `fields[]`: `name`, `description`, `type`, `nullable`, `primaryKey`, `sample`

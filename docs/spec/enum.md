@@ -21,7 +21,7 @@ values:
 
 | Property | Required | Meaning |
 |---|---|---|
-| `name` | yes | PascalCase; `Date`, `Omit`, `Partial` and `Pick` are reserved |
+| `name` | yes | PascalCase; `Date`, `Error`, `Omit`, `Partial` and `Pick` are reserved |
 | `module` | yes | Lowercase, dots for a submodule |
 | `description` | yes | Becomes the comment of the enum |
 | `values` | yes | `name` (UPPER_CASE), `value` (text) and optional `description`; names and values do not repeat |

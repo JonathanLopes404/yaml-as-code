@@ -71,7 +71,7 @@ export class SnapshotBuilder {
     })
 
     const unique = model.unique.map((entry) => {
-      const names = [entry].flat().map((item) => {
+      const names = [entry.fields].flat().map((item) => {
         const relation = Relations.toOne(model).find(
           (relationship) => relationship.name === item,
         )

@@ -1,13 +1,13 @@
 import { DatabaseNames } from '../database/names.ts'
 import { CheckError } from '../errors.ts'
-import { KEY_TYPES, NATIVE_TYPES } from '../spec/consts.ts'
+import { KEY_TYPES, KINDS, NATIVE_TYPES } from '../spec/consts.ts'
 import type { Field, Kind, Model, NativeType } from '../spec/types.ts'
 import type { Diagnostic } from '../types.ts'
 import { ManifestLoader } from './load.ts'
 import { References } from './references.ts'
 import { Relations } from './relations.ts'
 import { Rules } from './rules.ts'
-import type { FieldType, Loaded, Resource } from './types.ts'
+import type { FieldType, Loaded, Resource, ValueRules } from './types.ts'
 import { DefaultValue } from './values.ts'
 
 /** The valid manifests of a project and how they point at each other. */
@@ -158,20 +158,21 @@ export class Graph {
 
     const reference = References.parse(text, from.module)
     const target = `${reference.module}.${reference.name}`
-    const allKinds: Kind[] = ['model', 'enum', 'custom_field_type']
 
-    if (allKinds.some((kind) => this.broken.has(`${kind}.${target}`))) {
+    if (KINDS.some((kind) => this.broken.has(`${kind}.${target}`))) {
       return undefined
     }
 
-    const other = allKinds.find((kind) => this.byId.has(`${kind}.${target}`))
+    const other = KINDS.find((kind) => this.byId.has(`${kind}.${target}`))
     const expected = accepted.join(' or ')
+
+    const article = other?.startsWith('e') ? 'an' : 'a'
 
     this.report(
       from,
       path,
       other
-        ? `\`${text}\` is a ${other}, but this property accepts ${expected}`
+        ? `\`${text}\` is ${article} ${other}, but this property accepts ${expected}`
         : `\`${text}\` not found: looked for ${expected} \`${reference.name}\` in module \`${reference.module}\``,
     )
 
@@ -196,6 +197,21 @@ export class Graph {
           `value ${key}`,
         )
       }
+    }
+
+    if (manifest.kind === 'error') {
+      this.unique(
+        resource,
+        manifest.fields.map((field, index) => [
+          field.name,
+          ['fields', index, 'name'],
+        ]),
+        'field',
+      )
+
+      manifest.fields.forEach((field, index) => {
+        this.checkType(resource, field, index)
+      })
     }
 
     if (manifest.kind === 'custom_field_type') {
@@ -321,6 +337,11 @@ export class Graph {
         : full(field.type, ['custom_field_type', 'enum']),
     }))
 
+    const unique = parent.unique.map((entry) => ({
+      ...entry,
+      ...(entry.error && { error: full(entry.error, ['error']) }),
+    }))
+
     const relationships = parent.relationships.map((item) => ({
       ...item,
       model: Array.isArray(item.model)
@@ -367,7 +388,7 @@ export class Graph {
             redeclared(item.name, ['relationships', index, 'name']),
           ),
         ],
-        unique: [...parent.unique, ...own.unique],
+        unique: [...unique, ...own.unique],
       },
     }
   }
@@ -425,8 +446,13 @@ export class Graph {
 
     model.unique.forEach((entry, position) => {
       const index = position - inherited
-      const columns = [entry].flat()
+      const columns = [entry.fields].flat()
       const path = ['unique', index]
+
+      // What the base declares was resolved in the base.
+      if (index >= 0 && entry.error) {
+        this.resolve(resource, [...path, 'error'], entry.error, ['error'])
+      }
 
       for (const name of columns) {
         if (!names.has(name)) {
@@ -501,7 +527,8 @@ export class Graph {
     for (const resource of this.byId.values()) {
       const { manifest } = resource
 
-      if (manifest.kind === 'custom_field_type') {
+      // Only these two are in the database.
+      if (manifest.kind !== 'model' && manifest.kind !== 'enum') {
         continue
       }
 
@@ -532,7 +559,15 @@ export class Graph {
     }
   }
 
-  private checkField(resource: Resource, field: Field, index: number) {
+  /**
+   * What a field of a model and one of an error share. Gives the native type,
+   * which an enum does not have, or `false` when the type is unknown.
+   */
+  private checkType(
+    resource: Resource,
+    field: ValueRules & { name: string; type: string },
+    index: number,
+  ): { type: NativeType | undefined } | false {
     const path = ['fields', index]
     const label = `field ${field.name}`
     let type: NativeType | undefined
@@ -546,7 +581,7 @@ export class Graph {
       ])
 
       if (!found) {
-        return
+        return false
       }
 
       type =
@@ -558,6 +593,20 @@ export class Graph {
     for (const problem of Rules.check(type, field)) {
       this.report(resource, path, `${label}: ${problem}`)
     }
+
+    return { type }
+  }
+
+  private checkField(resource: Resource, field: Field, index: number) {
+    const checked = this.checkType(resource, field, index)
+
+    if (!checked) {
+      return
+    }
+
+    const { type } = checked
+    const path = ['fields', index]
+    const label = `field ${field.name}`
 
     for (const problem of this.checkDefault(resource, field)) {
       this.report(resource, [...path, 'default'], `${label}: ${problem}`)
