@@ -25,10 +25,12 @@ export class Outputs {
     const graph = await Graph.load(root)
     const templates = await TemplateSet.load(root, settings.language)
     const renderer = new Outputs(root, settings, graph, templates)
-    await renderer.resources()
     const snapshot = settings.database
       ? SnapshotBuilder.build(graph)
       : undefined
+
+    await renderer.resources(snapshot)
+    await renderer.shared()
 
     if (snapshot) {
       await renderer.database(snapshot)
@@ -42,11 +44,26 @@ export class Outputs {
     }
   }
 
-  private async resources(): Promise<void> {
+  private get scope() {
+    return { graph: this.graph, database: this.settings.database !== undefined }
+  }
+
+  private async shared(): Promise<void> {
+    for (const template of this.settings.language.shared(this.scope)) {
+      await this.add(
+        'shared',
+        template,
+        this.templates.pathWith(template, {}),
+        {},
+      )
+    }
+  }
+
+  private async resources(snapshot: Snapshot | undefined): Promise<void> {
     const { language } = this.settings
 
     for (const resource of this.graph.resources) {
-      for (const template of language.templatesFor(resource)) {
+      for (const template of language.templatesFor(resource, this.scope)) {
         await this.add(
           resource.id,
           template,
@@ -56,6 +73,8 @@ export class Outputs {
             resource,
             graph: this.graph,
             pathOf: (id, target) => this.templates.path(id, target),
+            pathOfShared: (id) => this.templates.pathWith(id, {}),
+            ...(snapshot && { snapshot }),
           }),
         )
       }

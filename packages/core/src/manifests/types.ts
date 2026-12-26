@@ -7,9 +7,9 @@ export interface Resource {
   kind: Kind
   module: string
   name: string
-  /** For a model with `extends`, it already holds what it inherits. */
+  /** For a model or a DTO with `extends`, it already holds what it inherits. */
   manifest: Manifest
-  /** The id of the model it extends. */
+  /** The id of the model or DTO it extends. */
   base?: string
   /** The file it was read from, relative to the project. */
   file: string

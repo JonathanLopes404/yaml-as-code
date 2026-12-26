@@ -17,11 +17,11 @@ describe('yac', () => {
 
   /** `yac` always runs in `root`; this is for a project of its own. */
   const init = (project: string) =>
-    run(process.execPath, [BIN, 'init', '--root', project])
+    run(process.execPath, [BIN, 'init', '--no-install', '--root', project])
 
   beforeAll(async () => {
     root = await mkdtemp(path.join(tmpdir(), 'yac-cli-'))
-    await yac('init', '--templates')
+    await yac('init', '--templates', '--no-install')
   })
 
   afterAll(async () => {
@@ -53,7 +53,7 @@ describe('yac', () => {
       await writeFile(file, '// mine\n')
 
       // Act
-      await yac('init', '--templates')
+      await yac('init', '--templates', '--no-install')
 
       // Assert
       expect(await readFile(file, 'utf8')).toBe('// mine\n')

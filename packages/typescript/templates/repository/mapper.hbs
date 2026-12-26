@@ -1,0 +1,28 @@
+---
+path: src/infra/repositories/kysely/{{modulePath}}/{{kebab (trim name "Repository")}}.mapper.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** A row of `{{table}}` as the entity. */
+export function {{toEntity}}(
+  row: Selectable<{{database}}['{{table}}']>,
+): {{entity}} {
+  return {{entity}}.restore({
+{{#each fields}}
+    {{name}}: row.{{column}},
+{{/each}}
+  })
+}
+
+/** The entity as a row of `{{table}}`. */
+export function {{toRow}}(
+  {{variable}}: {{entity}},
+): Insertable<{{database}}['{{table}}']> {
+  return {
+{{#each fields}}
+    {{column}}: {{../variable}}.{{name}}{{cast}},
+{{/each}}
+  }
+}

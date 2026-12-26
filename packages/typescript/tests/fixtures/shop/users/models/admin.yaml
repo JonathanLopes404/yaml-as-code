@@ -4,4 +4,7 @@ module: users
 description: A person who runs the system.
 extends: User
 fields:
-  - { name: level, description: Level., type: integer, default: 1 }
+  - name: level
+    description: Level.
+    type: integer
+    default: 1

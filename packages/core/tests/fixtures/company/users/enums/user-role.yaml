@@ -3,5 +3,9 @@ name: UserRole
 module: users
 description: What a user may do.
 values:
-  - { name: ADMIN, value: admin, description: Manages users. }
-  - { name: MEMBER, value: member }
+  - name: ADMIN
+    value: admin
+    description: Manages users.
+
+  - name: MEMBER
+    value: member

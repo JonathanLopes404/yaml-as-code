@@ -28,12 +28,20 @@ The documentation is in `docs/`, next to this file:
 
 | Task | Page |
 |---|---|
+| Modules and submodules | [module](docs/spec/module.md) |
 | Entities, fields, relationships, types | [model](docs/spec/model.md) |
 | Enums | [enum](docs/spec/enum.md) |
 | Named field types | [custom_field_type](docs/spec/custom-field-type.md) |
 | Domain errors | [error](docs/spec/error.md) |
+| Data in and out, validation | [dto](docs/spec/dto.md) |
+| Persistence of a model | [repository](docs/spec/repository.md) |
+| Reads shaped for a client | [query](docs/spec/query.md) |
 | Pointing at another manifest | [references](docs/spec/references.md) |
 | Changing what is generated or where | [templates](docs/templates.md) |
 | Tables and migrations | [database](docs/database.md) |
 | Commands | [commands](docs/commands.md) |
 | Merge, conflicts, moved and removed files | [how it works](docs/how-it-works.md) |
+
+The pages above say what a manifest means. For the generated code, its libraries,
+paths and template data, read `docs/<language>/index.md`, with the `language` of
+`yac.yaml`.

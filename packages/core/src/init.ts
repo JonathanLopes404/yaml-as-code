@@ -19,12 +19,20 @@ export class Init {
   static async run(
     root: string,
     language: Language,
-    options: { templates?: boolean; skill?: string; agents?: string } = {},
+    options: {
+      /** The default is `postgres`. */
+      database?: 'postgres' | 'none'
+      templates?: boolean
+      skill?: string
+      agents?: string
+    } = {},
   ): Promise<void> {
+    const database = options.database === 'none' ? '' : 'database: postgres\n'
+
     await mkdir(path.join(root, 'manifests'), { recursive: true })
     await writeFile(
       path.join(root, CONFIG_FILE),
-      `spec: ${SPEC_VERSION}\nlanguage: ${language.name}\ndatabase: postgres\n`,
+      `spec: ${SPEC_VERSION}\nlanguage: ${language.name}\n${database}`,
       { flag: 'wx' },
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'EEXIST') {

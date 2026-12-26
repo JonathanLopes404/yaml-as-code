@@ -6,7 +6,7 @@ order: 6
 
 # `model`
 
-An entity. It generates a class, its types and a test.
+An entity. It generates the code of the entity and its test.
 
 ```yaml
 kind: model
@@ -40,7 +40,7 @@ relationships:
 | `kind` | yes | `model` |
 | `name` | yes | PascalCase |
 | `module` | yes | Lowercase. A dot makes a submodule: `fiscal.nfe` |
-| `description` | yes | Becomes the comment of the class |
+| `description` | yes | Becomes the comment of the entity |
 | `fields` | yes, without `extends` | At least the primary key |
 | `relationships` | no | Links to other models |
 | `extends` | no | A model to [inherit from](#extends) |
@@ -54,23 +54,23 @@ relationships:
 | `name` | | camelCase; `props` and `constructor` are reserved |
 | `description` | | Becomes the comment of the property |
 | `type` | | A native type, a [custom field type](custom-field-type.md) or an [enum](enum.md) |
-| `required` | `true` | `false` makes the property `T \| null` |
+| `required` | `true` | `false` lets the property be null |
 | `primary_key` | `false` | Exactly one field of the model has it |
 | `default` | | The value a new record starts with |
 
-The primary key is `integer`, `uuid` or `string`. It is optional in `create()`,
+The primary key is `integer`, `uuid` or `string`. It is optional when creating,
 because the database or your code may give it later.
 
 ## Native types
 
-| Type | TypeScript |
+| Type | What it holds |
 |---|---|
-| `string` | `string` |
-| `integer` | `number` |
-| `boolean` | `boolean` |
-| `uuid` | `string` |
-| `date` | `Date` |
-| `datetime` | `Date` |
+| `string` | Text |
+| `integer` | A whole number |
+| `boolean` | True or false |
+| `uuid` | A UUID |
+| `date` | A day |
+| `datetime` | A day and time |
 
 ## Default
 
@@ -86,9 +86,9 @@ because the database or your code may give it later.
 ```
 
 It takes a text, a number, a boolean, the **name** of an enum value, or `now`
-(only for `date` and `datetime`). `create()` does not take the property: a new
+(only for `date` and `datetime`). Creating does not ask for the property: a new
 record always starts with the default, which is also the default of the column.
-`restore()` takes it, to rebuild what was stored. A primary key and a `uuid`
+A stored record is rebuilt with the value it has. A primary key and a `uuid`
 take no default.
 
 `now` is applied when the record is created; updating an `updatedAt` later is up
@@ -108,8 +108,10 @@ unique:
 | `fields` | yes | A name, or a list of names that are unique together. A name is a field or a `belongs_to` |
 | `error` | no | A [reference](references.md) to the [error](error.md) that a repeated value stands for |
 
-No generated code throws the `error` yet: catch the refusal of the database and
-throw it yourself.
+The `save` of a [repository](repository.md) returns the `error` when the value
+is repeated. Its fields are filled from the entity being saved, by name: a
+field of the model, or `<relationship>Id`. `yac check` refuses an error with a
+required field that the model cannot fill; an optional one gets `null`.
 
 ## Extends
 
@@ -127,22 +129,15 @@ fields:
 ```
 
 `Admin` has the fields, relationships and `unique` of `User`, plus its own. It
-cannot declare one of them again. The generated code inherits too:
-
-```ts
-export class Admin extends User {}
-export interface AdminProps extends UserProps {}
-```
-
-`Admin` declares only its own getters, so a method you write in `User` works on
-an `Admin`. Both are tables; see
+cannot declare one of them again. The generated code inherits too, so what you
+write in `User` works on an `Admin`. Both are tables; see
 [inheritance in the database](../database.md#inheritance).
 
 ## Value rules
 
 `length`, `min_length`, `max_length` and `regex` are for `string`; `min` and
-`max` are for `integer`. `check` validates them, but **no generated code
-enforces them yet**.
+`max` are for `integer`. `check` validates them. A [dto](dto.md) enforces them;
+**the entity does not yet**.
 
 ## Relationships
 

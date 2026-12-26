@@ -1,7 +1,9 @@
 import { type ContextInput, Naming, type Resource } from '@yaml-as-code/core'
 import { LINE_WIDTH } from './consts.ts'
+import { DtoContexts } from './dto.ts'
 import { Imports } from './imports.ts'
 import { Literals } from './literals.ts'
+import { OperationContexts } from './operations.ts'
 import { Properties } from './properties.ts'
 import type { Import, Property } from './types.ts'
 
@@ -9,6 +11,7 @@ import type { Import, Property } from './types.ts'
 export class Contexts {
   static build(input: ContextInput): Record<string, unknown> {
     const { template, resource } = input
+
     const base = {
       name: resource.name,
       module: resource.module,
@@ -35,12 +38,33 @@ export class Contexts {
       case 'error/test':
         return { ...base, ...Contexts.errorTest(input) }
 
+      case 'dto/dto':
+        return { ...base, ...DtoContexts.type(input) }
+
+      case 'dto/schema':
+        return { ...base, ...DtoContexts.schema(input) }
+
+      case 'repository/port':
+        return { ...base, ...OperationContexts.port(input) }
+
+      case 'repository/implementation':
+        return { ...base, ...OperationContexts.implementation(input) }
+
+      case 'repository/mapper':
+        return { ...base, ...OperationContexts.mapper(input) }
+
+      case 'query/port':
+        return { ...base, ...OperationContexts.query(input) }
+
+      case 'query/implementation':
+        return { ...base, ...OperationContexts.queryImplementation(input) }
+
       default:
         throw new Error(`No data for the template ${template}`)
     }
   }
 
-  private static comment(text: string): string {
+  static comment(text: string): string {
     return text.trim().replaceAll('*/', '*\\/')
   }
 

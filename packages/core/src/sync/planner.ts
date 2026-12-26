@@ -1,12 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Settings } from '../config.ts'
+import { Dependencies } from '../dependencies.ts'
 import { YacError } from '../errors.ts'
 import { Merge } from './merge.ts'
 import { MigrationPlanner } from './migration.ts'
 import { Outputs } from './render.ts'
 import { StateStore } from './state.ts'
 import type {
+  DatabasePlan,
   FileAction,
   FilePlan,
   Options,
@@ -89,16 +91,58 @@ export class Planner {
     const next = {
       ...Planner.next(resources, outputs),
       ...(shape && { database: shape }),
+      ...(state.dependencies && { dependencies: state.dependencies }),
     }
+
+    const dependencies = await Dependencies.plan(
+      this.root,
+      this.settings,
+      state.dependencies ?? [],
+      Planner.changes(resources, database),
+    )
 
     return {
       resources,
       next,
+      dependencies,
       ...(database && { database }),
       hasChanges:
         database !== undefined ||
         resources.some((resource) => resource.status !== 'skip'),
     }
+  }
+
+  /** What each file will hold after the sync; `undefined`: it is deleted. */
+  private static changes(
+    resources: ResourcePlan[],
+    database: DatabasePlan | undefined,
+  ): Map<string, string | undefined> {
+    const changes = new Map<string, string | undefined>()
+    const files = resources.flatMap((resource) => resource.files)
+
+    for (const file of files) {
+      if (file.action === 'delete') {
+        changes.set(file.path, undefined)
+      }
+
+      if (file.from) {
+        changes.set(file.from, undefined)
+      }
+    }
+
+    for (const { path: target, text } of files) {
+      if (text !== undefined) {
+        changes.set(target, text)
+      }
+    }
+
+    for (const { file } of database?.migrations ?? []) {
+      if (file) {
+        changes.set(file.path, file.text)
+      }
+    }
+
+    return changes
   }
 
   private read(file: string): Promise<string | undefined> {

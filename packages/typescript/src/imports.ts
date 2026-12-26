@@ -17,6 +17,19 @@ export class Imports {
     return { from, names: [...names].sort(Imports.compare), typeOnly }
   }
 
+  /** One statement for what comes from the same file, in the same way. */
+  static merge(imports: Import[]): Import[] {
+    const byFile = new Map<string, Import>()
+
+    for (const item of imports) {
+      const key = `${item.typeOnly} ${item.from}`
+      const names = [...(byFile.get(key)?.names ?? []), ...item.names]
+      byFile.set(key, Imports.statement(item.from, names, item.typeOnly))
+    }
+
+    return [...byFile.values()]
+  }
+
   /** Packages first, then relative paths, `../` before `./`. */
   static sort(imports: Import[]): Import[] {
     const rank = (item: Import) => (item.from.startsWith('.') ? 1 : 0)

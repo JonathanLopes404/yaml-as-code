@@ -1,0 +1,10 @@
+kind: query
+name: GetUserQuery
+module: users
+description: Shows one user.
+input:
+  - name: id
+    type: integer
+output:
+  type: UserSummaryDTO
+  errors: [EmailAlreadyInUse]

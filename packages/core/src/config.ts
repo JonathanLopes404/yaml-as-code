@@ -57,7 +57,9 @@ export class Config {
   }
 
   static find(name: string, languages: Language[]): Language {
-    const language = languages.find((item) => item.name === name)
+    const language = languages.find(
+      (item) => item.name === name || item.aliases.includes(name),
+    )
 
     if (!language) {
       const names = languages.map((item) => item.name).join(', ')

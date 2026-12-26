@@ -54,16 +54,16 @@ describe('database', () => {
   })
 
   it.each([
-    ['unique: [{ fields: nope }]', 'is not a field'],
-    ['unique: [{ fields: name }, { fields: name }]', 'is repeated'],
+    ['unique:\n  - fields: nope', 'is not a field'],
+    ['unique:\n  - fields: name\n  - fields: name', 'is repeated'],
     ['extends: User', 'extends makes a cycle'],
     ['extends: Nope', 'Nope'],
     [
-      '  - { name: friends, description: F., type: has, model: [User] }',
+      '  - name: friends\n    description: F.\n    type: has\n    model: [User]',
       'many to many',
     ],
     [
-      '  - { name: f, description: F., type: belongs_to, model: [Company] }',
+      '  - name: f\n    description: F.\n    type: belongs_to\n    model: [Company]',
       'only `has` takes a list',
     ],
   ])('refuses `%s`', async (addition, message) => {
@@ -88,7 +88,7 @@ describe('database', () => {
       USER_FILE,
       USER.replace(
         'relationships:',
-        `  - { name: extra, description: E., type: ${type}, default: ${value} }\nrelationships:`,
+        `  - name: extra\n    description: E.\n    type: ${type}\n    default: ${value}\nrelationships:`,
       ),
     )
 
@@ -125,7 +125,7 @@ describe('database', () => {
       USER_FILE,
       USER.replace(
         'relationships:',
-        '  - { name: extra, description: E., type: string }\nrelationships:',
+        '  - name: extra\n    description: E.\n    type: string\nrelationships:',
       ),
     )
 

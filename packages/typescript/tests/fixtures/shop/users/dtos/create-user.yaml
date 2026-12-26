@@ -1,0 +1,24 @@
+kind: dto
+name: CreateUserDTO
+module: users
+description: The data needed to create a user.
+fields:
+  - name: email
+    description: Sign in.
+    type: string
+    max_length: 120
+
+  - name: password
+    description: Plain text password.
+    type: string
+    min_length: 8
+
+  - name: role
+    description: What the user can do.
+    type: Role
+    default: MEMBER
+
+  - name: birthDate
+    description: Day of birth.
+    type: date
+    required: false

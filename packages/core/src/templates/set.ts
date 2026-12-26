@@ -29,6 +29,11 @@ export class TemplateSet {
       snake: (value: string) => Naming.snake(value),
       camel: (value: string) => Naming.camel(value),
       pascal: (value: string) => Naming.pascal(value),
+      // `CreateUserDTO` without `DTO`, for the name of a file.
+      trim: (value: string, suffix: string) =>
+        value.endsWith(suffix) && value !== suffix
+          ? value.slice(0, -suffix.length)
+          : value,
       ...language.helpers,
     })
 

@@ -1,0 +1,5 @@
+kind: repository
+name: AdminsRepository
+module: users
+description: Persistence of administrators.
+model: Admin

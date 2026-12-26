@@ -48,6 +48,11 @@ describe('Project', () => {
         'module: companies.legal',
       )
 
+      await sandbox.write(
+        'manifests/companies/legal/index.yaml',
+        'kind: module\nname: legal\ndescription: L.\nparent: companies\n',
+      )
+
       await sandbox.replace(
         USER,
         'companies.Company',
@@ -62,15 +67,15 @@ describe('Project', () => {
     })
 
     it.each([
-      ['{ fields: name, error: Nope }', 'looked for error `Nope`'],
-      ['{ fields: name, error: UserRole }', 'is an enum'],
+      ['fields: name\n    error: Nope', 'looked for error `Nope`'],
+      ['fields: name\n    error: UserRole', 'is an enum'],
       ['name', 'unique'],
     ])('refuses the unique `%s`', async (entry, message) => {
       // Arrange
       await sandbox.replace(
         USER,
         'kind: model',
-        `unique: [${entry}]\nkind: model`,
+        `unique:\n  - ${entry}\nkind: model`,
       )
 
       // Act
@@ -80,11 +85,55 @@ describe('Project', () => {
       await expect(check).rejects.toThrow(message)
     })
 
+    it.each([
+      [
+        'manifests/users/index.yaml',
+        'module `users` is not declared: write a manifest with `kind: module`, `name: users`',
+      ],
+      ['manifests/companies/index.yaml', 'module `companies` is not declared'],
+    ])('refuses a module without %s', async (file, message) => {
+      // Arrange
+      await sandbox.delete(file)
+
+      // Act
+      const check = sandbox.project.check()
+
+      // Assert
+      await expect(check).rejects.toThrow(message)
+    })
+
+    it.each([
+      ['name: legal\nparent: nope', 'module `nope` is not declared'],
+      ['name: companies.legal', 'a submodule names its `parent`'],
+      ['name: users', 'module.users is already in'],
+    ])('refuses the module `%s`', async (lines, message) => {
+      // Arrange
+      await sandbox.write(
+        'manifests/other.yaml',
+        `kind: module\ndescription: O.\n${lines}\n`,
+      )
+
+      // Act
+      const check = sandbox.project.check()
+
+      // Assert
+      await expect(check).rejects.toThrow(message)
+    })
+
+    it('lists what is in a module as its references', async () => {
+      // Arrange
+      // Act
+      const users = await sandbox.project.references('module.users')
+
+      // Assert
+      expect(users).toContain('model.users.User')
+    })
+
     it('refuses an error field that `Error` already has', async () => {
       // Arrange
       await sandbox.write(
         'manifests/users/errors/taken.yaml',
-        'kind: error\nname: Taken\nmodule: users\ndescription: T.\nfields:\n  - { name: message, description: M., type: string }\n',
+        'kind: error\nname: Taken\nmodule: users\ndescription: T.\nfields:\n  - name: message\n    description: M.\n    type: string\n',
       )
 
       // Act

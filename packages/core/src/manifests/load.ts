@@ -84,18 +84,35 @@ export class ManifestLoader {
         }),
       )
 
-      const { kind, module, name } = (value ?? {}) as Record<string, unknown>
-      loaded.broken.add(`${kind}.${module}.${name}`)
+      const { kind, module, name, parent } = (value ?? {}) as Record<
+        string,
+        unknown
+      >
+
+      loaded.broken.add(
+        kind === 'module'
+          ? `module.${parent ? `${parent}.` : ''}${name}`
+          : `${kind}.${module}.${name}`,
+      )
 
       return
     }
 
     const manifest = parsed.data
 
+    // A module is its own path: `fiscal.nfe` is `nfe` with `parent: fiscal`.
+    const module =
+      manifest.kind === 'module'
+        ? [manifest.parent, manifest.name].filter(Boolean).join('.')
+        : manifest.module
+
     loaded.resources.push({
-      id: `${manifest.kind}.${manifest.module}.${manifest.name}`,
+      id:
+        manifest.kind === 'module'
+          ? `module.${module}`
+          : `${manifest.kind}.${module}.${manifest.name}`,
       kind: manifest.kind,
-      module: manifest.module,
+      module,
       name: manifest.name,
       manifest,
       file,

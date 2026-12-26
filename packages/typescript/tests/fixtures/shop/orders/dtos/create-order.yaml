@@ -1,0 +1,26 @@
+kind: dto
+name: CreateOrderDTO
+module: orders
+description: What it takes to place an order.
+fields:
+  - name: notes
+    description: Lines written by the buyer.
+    type: array
+    items:
+      type: string
+      max_length: 200
+    max_items: 10
+
+  - name: tagIds
+    description: Tags of the order, without repetition.
+    type: set
+    items:
+      type: uuid
+    min_items: 1
+
+  - name: items
+    description: What was bought.
+    type: array
+    items:
+      type: OrderItemDTO
+    min_items: 1

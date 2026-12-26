@@ -1,0 +1,14 @@
+kind: dto
+name: OrderItemDTO
+module: orders
+description: One line of an order.
+fields:
+  - name: name
+    description: What was bought.
+    type: string
+    max_length: 40
+
+  - name: amount
+    description: How many.
+    type: integer
+    min: 1

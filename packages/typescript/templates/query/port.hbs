@@ -1,0 +1,11 @@
+---
+path: src/modules/{{modulePath}}/queries/{{kebab (trim name "Query")}}/index.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export interface {{name}} {
+{{signature}}
+}

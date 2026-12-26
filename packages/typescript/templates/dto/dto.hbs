@@ -1,0 +1,9 @@
+---
+path: src/modules/{{modulePath}}/dtos/{{kebab (trim name "DTO")}}.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export type {{name}} = z.infer<typeof {{schema}}>

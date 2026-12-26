@@ -1,0 +1,44 @@
+kind: repository
+name: UsersRepository
+module: users
+description: Persistence of users.
+model: User
+methods:
+  - name: findByEmail
+    description: The user who signs in with this e-mail.
+    input:
+      - name: email
+        type: string
+    output:
+      type: User
+      nullable: true
+
+  - name: listByRole
+    description: Every user with a role.
+    input:
+      - name: role
+        type: Role
+    output:
+      type: [User]
+
+  - name: findByIdsAndRole
+    description: Those of the ids that have the role.
+    input:
+      - name: ids
+        type: [integer]
+
+      - name: role
+        type: Role
+    output:
+      type: [User]
+
+  - name: replace
+    description: Writes new data over a user.
+    input:
+      - name: id
+        type: integer
+
+      - name: data
+        type: CreateUserDTO
+    output:
+      type: void

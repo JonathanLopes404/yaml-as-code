@@ -1,0 +1,16 @@
+---
+path: src/infra/kysely/helpers/errors.ts
+---
+/** The code of Postgres for a repeated value. */
+const UNIQUE_VIOLATION = '23505'
+
+export function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error))
+}
+
+/** The name of the `unique` a write broke, if that is why it failed. */
+export function violatedConstraint(error: unknown): string | undefined {
+  const { code, constraint } = error as { code?: string; constraint?: string }
+
+  return code === UNIQUE_VIOLATION ? constraint : undefined
+}

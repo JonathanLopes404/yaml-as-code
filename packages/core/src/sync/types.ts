@@ -1,4 +1,5 @@
 import type { Operation, Snapshot } from '../database/types.ts'
+import type { Dependency } from '../language.ts'
 import type { Graph } from '../manifests/graph.ts'
 import type { TemplateSet } from '../templates/set.ts'
 
@@ -42,6 +43,15 @@ export interface State {
   conflicts: string[]
   /** The database as of the last sync. */
   database?: Snapshot
+  /** The packages yac installed: the only ones it may remove. */
+  dependencies?: string[]
+}
+
+export interface DependencyPlan {
+  install: Dependency[]
+  remove: string[]
+  /** No longer needed, but the project still imports them. */
+  keep: { name: string; files: string[] }[]
 }
 
 export interface MigrationPlan {
@@ -60,6 +70,7 @@ export interface DatabasePlan {
 
 export interface Plan {
   database?: DatabasePlan
+  dependencies: DependencyPlan
   resources: ResourcePlan[]
   /** The state after the sync. */
   next: State

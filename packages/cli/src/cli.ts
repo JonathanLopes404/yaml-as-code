@@ -8,10 +8,17 @@ import {
   Report,
   YacError,
 } from '@yaml-as-code/core'
-import { Command } from 'commander'
+import { Command, Option } from 'commander'
 import { AGENTS_DIRECTORY, LANGUAGES, SKILL_DIRECTORY } from './consts.ts'
 
 type PlanOptions = Options & { check?: boolean }
+
+interface InitOptions {
+  language: string
+  database: 'postgres' | 'none'
+  templates?: boolean
+  install: boolean
+}
 
 export class Cli {
   static async run(argv: string[]): Promise<void> {
@@ -23,6 +30,13 @@ export class Cli {
       // An expected problem is a message; anything else is a bug, with stack.
       console.error(error instanceof YacError ? error.message : error)
       process.exitCode = 1
+    }
+  }
+
+  private static pending(commands: string[][]): void {
+    if (commands.length > 0) {
+      const lines = commands.map((command) => `  ${command.join(' ')}`)
+      console.log(`Not installed. To do it:\n${lines.join('\n')}`)
     }
   }
 
@@ -44,14 +58,27 @@ export class Cli {
     program
       .command('init')
       .description('set up the project; never overwrites a file')
-      .option('--language <name>', 'language to generate', 'typescript')
+      .option('--language <name>', 'typescript (or ts)', 'typescript')
+      .addOption(
+        new Option('--database <name>', 'database of the project')
+          .choices(['postgres', 'none'])
+          .default('postgres'),
+      )
       .option('--templates', 'copy the default templates to customize them')
-      .action(async (options: { language: string; templates?: boolean }) => {
+      .option('--no-install', 'do not run the package manager')
+      .action(async (options: InitOptions) => {
         await Init.run(root(), Config.find(options.language, LANGUAGES), {
+          database: options.database,
           ...(options.templates && { templates: true }),
           skill: SKILL_DIRECTORY,
           agents: AGENTS_DIRECTORY,
         })
+
+        if (options.install) {
+          await project().install()
+        } else {
+          Cli.pending((await project().dependencies()).commands)
+        }
 
         console.log('Ready. Write your manifests in manifests/, then: yac plan')
       })
@@ -85,9 +112,16 @@ export class Cli {
       .option('--force', 'take over unmanaged files and delete edited ones')
       .option('--allow-destructive', 'write migrations that drop data')
       .option('--no-migration', 'record the database change, write no file')
-      .action(async (options: Options) => {
+      .option('--no-install', 'do not run the package manager')
+      .action(async (options: Options & { install: boolean }) => {
         const plan = await project().sync(options)
         console.log(Report.render(plan))
+
+        if (options.install) {
+          await project().install()
+        } else {
+          Cli.pending((await project().dependencies()).commands)
+        }
 
         if (plan.next.conflicts.length > 0) {
           console.error('Resolve the conflicts marked with <<<<<<<.')

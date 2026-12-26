@@ -1,5 +1,5 @@
 import type { Operation } from '../database/types.ts'
-import type { DatabasePlan, FilePlan, Plan } from './types.ts'
+import type { DatabasePlan, DependencyPlan, FilePlan, Plan } from './types.ts'
 
 /** The text `plan` and `sync` print. */
 export class Report {
@@ -28,7 +28,23 @@ export class Report {
       lines.push(...Report.database(plan.database))
     }
 
+    lines.push(...Report.dependencies(plan.dependencies))
+
     return lines.join('\n')
+  }
+
+  private static dependencies(plan: DependencyPlan): string[] {
+    const { install, remove, keep } = plan
+
+    return [
+      ...install.map(({ name, range }) => `  install  ${name}@${range}`),
+      ...remove.map((name) => `  remove   ${name}`),
+      ...keep.map(({ name, files }) => {
+        const more = files.length > 3 ? ` and ${files.length - 3} more` : ''
+
+        return `  keep     ${name}, still imported by ${files.slice(0, 3).join(', ')}${more}`
+      }),
+    ]
   }
 
   private static database(database: DatabasePlan): string[] {

@@ -1,10 +1,10 @@
 ---
-title: Getting started
+title: Getting started with TypeScript
 description: Set up a project and generate the first entity.
-order: 2
+order: 21
 ---
 
-# Getting started
+# Getting started with TypeScript
 
 You need Node 24 or newer and `git` (used to merge your edits).
 
@@ -13,16 +13,29 @@ You need Node 24 or newer and `git` (used to merge your edits).
 In the folder of your project:
 
 ```bash
-yac init
+yac init --language ts --database postgres
 ```
 
-It creates `yac.yaml` (with `database: postgres`; remove the line if you do not
-want the [database layer](database.md)), the `manifests/` folder and the
-[instructions for AI agents](commands.md#init). It never overwrites a file.
+Those are the defaults; `--database none` leaves out the
+[database layer](../database.md).
+
+It creates `yac.yaml`, the `manifests/` folder and the
+[instructions for AI agents](../commands.md#init), and never overwrites a file of
+yours. It also [installs](../commands.md#dependencies) what the generated code
+uses, listed in [TypeScript](index.md), with npm, pnpm, yarn or bun: the one your
+project already uses.
 
 ## Write a manifest
 
-`manifests/users/models/user.yaml`:
+First the [module](../spec/module.md), in `manifests/users/index.yaml`:
+
+```yaml
+kind: module
+name: users
+description: Who signs in.
+```
+
+Then an entity of it, in `manifests/users/models/user.yaml`:
 
 ```yaml
 kind: model
@@ -51,7 +64,7 @@ yac plan    # what would change?
 yac sync    # change it
 ```
 
-This writes:
+For the `User` above, `sync` writes:
 
 ```text
 src/modules/users/entities/user/index.ts
@@ -63,7 +76,8 @@ migrations/<timestamp>_create_schema_users.ts
 migrations/<timestamp>_create_table_users_users.ts
 ```
 
-The generated test uses [Vitest](https://vitest.dev): install it in your
-project to run the tests.
+Every path can be changed in the [templates](templates.md). To run the
+migrations, see [database in TypeScript](database.md#running-migrations).
 
-Commit the `.yac/` folder with your code. See [how it works](how-it-works.md).
+Commit the `.yac/` folder with your code. See
+[how it works](../how-it-works.md).

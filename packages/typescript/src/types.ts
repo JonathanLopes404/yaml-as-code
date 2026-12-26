@@ -28,3 +28,35 @@ export interface Default {
   /** The matcher that checks it, for the generated tests. */
   assertion: string
 }
+
+export interface Parameter {
+  name: string
+  type: string
+}
+
+/** A method of a port, as the templates get it. */
+export interface Operation {
+  name: string
+  description: string
+  parameters: Parameter[]
+  returns: string
+}
+
+/** The limits of a value, as a field or a `custom_field_type` writes them. */
+export interface Rules {
+  length?: number | undefined
+  min_length?: number | undefined
+  max_length?: number | undefined
+  regex?: string | undefined
+  min?: number | undefined
+  max?: number | undefined
+}
+
+export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun'
+
+export interface PackageJson {
+  packageManager?: string
+  dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+}

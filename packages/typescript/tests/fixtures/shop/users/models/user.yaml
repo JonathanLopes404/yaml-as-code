@@ -3,8 +3,20 @@ name: User
 module: users
 description: A person.
 fields:
-  - { name: id, description: Identifier., type: integer, primary_key: true }
-  - { name: email, description: Sign in., type: string, max_length: 120 }
-  - { name: role, description: Role., type: Role, default: MEMBER }
+  - name: id
+    description: Identifier.
+    type: integer
+    primary_key: true
+
+  - name: email
+    description: Sign in.
+    type: string
+    max_length: 120
+
+  - name: role
+    description: Role.
+    type: Role
+    default: MEMBER
 unique:
-  - { fields: email, error: EmailAlreadyInUse }
+  - fields: email
+    error: EmailAlreadyInUse

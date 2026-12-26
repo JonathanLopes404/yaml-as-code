@@ -26,6 +26,9 @@ const schema = z.strictObject({
       'not a database snapshot',
     )
     .optional(),
+  dependencies: z
+    .array(z.string().regex(/^(@[\w.-]+\/)?[\w][\w.-]*$/))
+    .optional(),
 })
 
 /** Reads and writes `.yac/state.json` and the `.yac/base` copies. */

@@ -1,0 +1,5 @@
+kind: repository
+name: TagsRepository
+module: orders
+description: Persistence of tags.
+model: Tag

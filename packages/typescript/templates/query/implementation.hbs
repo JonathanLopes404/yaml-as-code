@@ -1,0 +1,16 @@
+---
+path: src/infra/queries/kysely/{{modulePath}}/{{kebab (trim name "Query")}}.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export class {{className}} implements {{port}} {
+  constructor(protected readonly database: Kysely<{{database}}>) {}
+
+{{signature}}
+    // TODO: read it with this.database
+    return errAsync(new Error({{{message}}}))
+  }
+}

@@ -1,0 +1,14 @@
+---
+path: src/infra/zod/schemas/{{modulePath}}/{{kebab (trim name "DTO")}}.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export const {{schema}} = z.strictObject({
+{{#each fields}}
+  /** {{description}} */
+  {{name}}: {{expression}},
+{{/each}}
+})

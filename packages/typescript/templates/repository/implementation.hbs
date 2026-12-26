@@ -1,0 +1,120 @@
+---
+path: src/infra/repositories/kysely/{{modulePath}}/{{kebab (trim name "Repository")}}.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export class {{className}} implements {{port}} {
+  constructor(protected readonly database: Kysely<{{database}}>) {}
+
+{{signatures.findById}}
+    const row = this.database
+      .selectFrom('{{table}}')
+      .selectAll()
+      .where('{{key.name}}', '=', {{key.name}})
+      .executeTakeFirst()
+
+    return ResultAsync.fromPromise(row, {{toError}}).map((found) =>
+      found ? {{toEntity}}(found) : null,
+    )
+  }
+
+{{signatures.exists}}
+    const row = this.database
+      .selectFrom('{{table}}')
+      .select('{{key.name}}')
+      .where('{{key.name}}', '=', {{key.name}})
+      .executeTakeFirst()
+
+    return ResultAsync.fromPromise(row, {{toError}}).map(
+      (found) => found !== undefined,
+    )
+  }
+
+{{signatures.findAll}}
+    const rows = this.database.selectFrom('{{table}}').selectAll().execute()
+
+    return ResultAsync.fromPromise(rows, {{toError}}).map((found) =>
+      found.map({{toEntity}}),
+    )
+  }
+
+{{signatures.stream}}
+    try {
+      const rows = this.database.selectFrom('{{table}}').selectAll().stream()
+
+      for await (const row of rows) {
+        yield ok({{toEntity}}(row))
+      }
+    } catch (error) {
+      yield err({{toError}}(error))
+    }
+  }
+
+{{signatures.save}}
+    return ResultAsync.fromPromise(this.write({{variable}}), {{#if uniqueErrors.length}}(error) =>
+      this.saveError(error{{#if usesEntity}}, {{variable}}{{/if}}),
+    {{else}}{{toError}}{{/if}}).map({{toEntity}})
+  }
+
+{{signatures.delete}}
+    const done = this.database
+      .deleteFrom('{{table}}')
+      .where('{{key.name}}', '=', {{key.name}})
+      .execute()
+
+    return ResultAsync.fromPromise(done, {{toError}}).map(() => undefined)
+  }
+{{#each methods}}
+
+  /** {{description}} */
+{{signature}}
+    // TODO: write it with this.database
+    return errAsync(new Error('{{../port}}.{{name}} is not implemented'))
+  }
+{{/each}}
+
+  private async write({{variable}}: {{entity}}) {
+    const values = {{toRow}}({{variable}})
+{{#if extended}}
+    const { {{key.name}} } = values
+
+    // The row may be of a table that inherits this one: only an update
+    // reaches it, and an insert would copy it here.
+    if ({{key.name}} !== undefined) {
+      const updated = await this.database
+        .updateTable('{{table}}')
+        .set(values)
+        .where('{{key.name}}', '=', {{key.name}})
+        .returningAll()
+        .executeTakeFirst()
+
+      if (updated) {
+        return updated
+      }
+    }
+{{/if}}
+
+    return this.database
+      .insertInto('{{table}}')
+      .values(values)
+      .onConflict((conflict) => conflict.column('{{key.name}}').doUpdateSet(values))
+      .returningAll()
+      .executeTakeFirstOrThrow()
+  }
+{{#if uniqueErrors.length}}
+
+{{saveErrorSignature}}
+    switch ({{violatedConstraint}}(error)) {
+{{#each uniqueErrors}}
+      case '{{constraint}}':
+        return new {{error}}({{arguments}})
+{{/each}}
+      default:
+        return {{toError}}(error)
+    }
+  }
+{{/if}}
+}

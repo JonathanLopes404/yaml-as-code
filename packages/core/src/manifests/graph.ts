@@ -3,7 +3,10 @@ import { CheckError } from '../errors.ts'
 import { KEY_TYPES, KINDS, NATIVE_TYPES } from '../spec/consts.ts'
 import type { Field, Kind, Model, NativeType } from '../spec/types.ts'
 import type { Diagnostic } from '../types.ts'
+import { DtoChecks } from './dto.ts'
 import { ManifestLoader } from './load.ts'
+import { ModuleChecks } from './modules.ts'
+import { OperationChecks } from './operations.ts'
 import { References } from './references.ts'
 import { Relations } from './relations.ts'
 import { Rules } from './rules.ts'
@@ -36,6 +39,8 @@ export class Graph {
   /** Loads and checks a project; throws a `CheckError` with every problem. */
   static async load(root: string): Promise<Graph> {
     const graph = new Graph(await ManifestLoader.load(root))
+
+    ModuleChecks.check(graph)
 
     for (const resource of graph.byId.values()) {
       graph.check(resource)
@@ -111,28 +116,28 @@ export class Graph {
     return { field, type: resolved.type }
   }
 
-  private static isNative(type: string): type is NativeType {
+  static isNative(type: string): type is NativeType {
     return (NATIVE_TYPES as readonly string[]).includes(type)
   }
 
-  private lookup(
-    from: Resource,
-    text: string,
-    accepted: Kind[],
-  ): Resource | undefined {
+  lookup(from: Resource, text: string, accepted: Kind[]): Resource | undefined {
+    return this.matches(from, text, accepted)[0]
+  }
+
+  /** Every resource a reference may mean, one for each kind at most. */
+  private matches(from: Resource, text: string, accepted: Kind[]): Resource[] {
     const reference = References.parse(text, from.module)
     const kinds = reference.kind ? [reference.kind] : accepted
 
-    // Names of different kinds never collide: they differ in case.
     return kinds
       .filter((kind) => accepted.includes(kind))
       .map((kind) =>
         this.byId.get(`${kind}.${reference.module}.${reference.name}`),
       )
-      .find((found) => found !== undefined)
+      .filter((found) => found !== undefined)
   }
 
-  private report(resource: Resource, path: PropertyKey[], message: string) {
+  report(resource: Resource, path: PropertyKey[], message: string) {
     this.diagnostics.push({
       file: resource.file,
       line: resource.lineOf(path),
@@ -140,18 +145,37 @@ export class Graph {
     })
   }
 
+  use(from: Resource, id: string): void {
+    const ids = this.uses.get(from.id) ?? new Set<string>()
+    this.uses.set(from.id, ids.add(id))
+  }
+
+  /** Whether the manifest of `id` exists but did not pass. */
+  isBroken(id: string): boolean {
+    return this.broken.has(id)
+  }
+
   /** Resolves a reference and records it, or reports why it cannot. */
-  private resolve(
+  resolve(
     from: Resource,
     path: PropertyKey[],
     text: string,
     accepted: Kind[],
   ): Resource | undefined {
-    const found = this.lookup(from, text, accepted)
+    const [found, ...others] = this.matches(from, text, accepted)
+
+    if (found && others.length > 0) {
+      const options = [found, ...others]
+        .map((item) => `\`${item.kind}.${text}\``)
+        .join(' or ')
+
+      this.report(from, path, `\`${text}\` is ambiguous: write ${options}`)
+
+      return undefined
+    }
 
     if (found) {
-      const ids = this.uses.get(from.id) ?? new Set<string>()
-      this.uses.set(from.id, ids.add(found.id))
+      this.use(from, found.id)
 
       return found
     }
@@ -214,6 +238,18 @@ export class Graph {
       })
     }
 
+    if (manifest.kind === 'dto') {
+      DtoChecks.check(this, resource, manifest)
+    }
+
+    if (manifest.kind === 'repository') {
+      OperationChecks.repository(this, resource, manifest)
+    }
+
+    if (manifest.kind === 'query') {
+      OperationChecks.query(this, resource, manifest)
+    }
+
     if (manifest.kind === 'custom_field_type') {
       for (const problem of Rules.check(manifest.type, manifest)) {
         this.report(resource, [], problem)
@@ -221,7 +257,7 @@ export class Graph {
     }
   }
 
-  private unique(
+  unique(
     resource: Resource,
     items: [string, PropertyKey[]][],
     what: string,
@@ -279,8 +315,8 @@ export class Graph {
   }
 
   /**
-   * Gives each model with `extends` the members of its base, then checks what
-   * only the whole model can tell.
+   * Gives each model and DTO with `extends` the members of its base, then
+   * checks what only the whole one can tell.
    */
   private inherit(): void {
     const declared = new Map(this.byId)
@@ -290,11 +326,15 @@ export class Graph {
       const resource = this.byId.get(id) as Resource
       const own = declared.get(id)?.manifest
 
-      if (done.has(id) || own?.kind !== 'model' || !own.extends) {
+      if (
+        done.has(id) ||
+        (own?.kind !== 'model' && own?.kind !== 'dto') ||
+        !own.extends
+      ) {
         return resource
       }
 
-      const base = this.resolve(resource, ['extends'], own.extends, ['model'])
+      const base = this.resolve(resource, ['extends'], own.extends, [own.kind])
 
       if (!base) {
         return resource
@@ -306,7 +346,12 @@ export class Graph {
         return resource
       }
 
-      const merged = this.merge(resource, own, whole(base.id, [...trail, id]))
+      const parent = whole(base.id, [...trail, id])
+      const merged =
+        own.kind === 'model'
+          ? this.merge(resource, own, parent)
+          : DtoChecks.merge(this, resource, own, parent)
+
       this.byId.set(id, merged)
       done.add(id)
 
@@ -320,6 +365,10 @@ export class Graph {
     for (const resource of this.byId.values()) {
       if (resource.manifest.kind === 'model') {
         this.checkWhole(resource, resource.manifest, declared.get(resource.id))
+      }
+
+      if (resource.manifest.kind === 'dto') {
+        DtoChecks.whole(this, resource, resource.manifest)
       }
     }
   }
@@ -410,6 +459,95 @@ export class Graph {
 
     const own = declared?.manifest as Model | undefined
     this.checkUnique(resource, model, own?.unique ?? [])
+    this.checkUniqueErrors(resource, model)
+  }
+
+  /**
+   * A repository creates the error of a `unique` from the entity it saves:
+   * each field of the error comes from the property of the same name.
+   */
+  private checkUniqueErrors(resource: Resource, model: Model): void {
+    model.unique.forEach((entry, position) => {
+      const error = entry.error
+        ? this.lookup(resource, entry.error, ['error'])
+        : undefined
+
+      if (error?.manifest.kind !== 'error') {
+        return
+      }
+
+      for (const field of error.manifest.fields) {
+        const problem = this.fill(resource, model, error, field)
+
+        if (problem) {
+          this.report(
+            resource,
+            ['unique', position],
+            `unique: ${error.name} cannot be filled, ${problem}`,
+          )
+        }
+      }
+    })
+  }
+
+  private fill(
+    resource: Resource,
+    model: Model,
+    error: Resource,
+    wanted: { name: string; type: string; required: boolean },
+  ): string | undefined {
+    const field = model.fields.find((item) => item.name === wanted.name)
+    const relation = Relations.toOne(model).find(
+      (item) => `${item.name}Id` === wanted.name,
+    )
+
+    if (!field && !relation) {
+      return wanted.required
+        ? `${resource.name} has no \`${wanted.name}\``
+        : undefined
+    }
+
+    const target = relation
+      ? this.lookup(resource, relation.model, ['model'])
+      : undefined
+
+    const key =
+      target &&
+      (target.manifest as Model).fields.find((item) => item.primary_key)
+
+    const source = field ?? key
+    const from = field ? resource : target
+    const actual = from && source && this.typeName(from, source.type)
+
+    // What is missing was reported already.
+    if (!actual) {
+      return undefined
+    }
+
+    if (actual !== this.typeName(error, wanted.type)) {
+      return `\`${wanted.name}\` has another type in ${resource.name}`
+    }
+
+    const optional = field
+      ? !field.required || field.primary_key
+      : !relation?.required
+
+    return wanted.required && optional
+      ? `\`${wanted.name}\` may be missing in ${resource.name}`
+      : undefined
+  }
+
+  /** The native type, or the enum, a `type` stands for. */
+  private typeName(from: Resource, type: string): string | undefined {
+    if (Graph.isNative(type)) {
+      return type
+    }
+
+    const found = this.lookup(from, type, ['custom_field_type', 'enum'])
+
+    return found?.manifest.kind === 'custom_field_type'
+      ? found.manifest.type
+      : found?.id
   }
 
   private checkToMany(resource: Resource, index: number, text: string): void {
@@ -563,7 +701,7 @@ export class Graph {
    * What a field of a model and one of an error share. Gives the native type,
    * which an enum does not have, or `false` when the type is unknown.
    */
-  private checkType(
+  checkType(
     resource: Resource,
     field: ValueRules & { name: string; type: string },
     index: number,

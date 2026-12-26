@@ -1,0 +1,4 @@
+kind: module
+name: nfe
+description: Electronic invoices.
+parent: fiscal

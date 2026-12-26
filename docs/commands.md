@@ -20,12 +20,24 @@ Every command takes `--root <directory>` (default: the current folder).
 
 | Option | Command | Effect |
 |---|---|---|
-| `--language <name>` | `init` | The language to generate. Only `typescript`, the default. |
+| `--language <name>` | `init` | The language to generate. Only `typescript` (or `ts`), the default. |
+| `--database <name>` | `init` | `postgres`, the default, or `none`. |
+| `--no-install` | `init`, `sync` | Does not run the package manager; shows the commands. |
 | `--templates` | `init` | Copies the default templates to `.yac/templates/`. |
 | `--check` | `plan` | Exits with 1 when something would change. Use it in CI. |
 | `--allow-destructive` | `plan`, `sync` | Writes migrations that drop [database](database.md) data. |
 | `--no-migration` | `sync` | Records the new shape of the database without a migration. |
 | `--force` | `plan`, `sync` | Overwrites files yac does not manage, and deletes edited files whose manifest is gone. |
+
+## Dependencies
+
+`init` and `sync` install, with the package manager of the project, what the
+[language](index.md#languages) and the database need and the project does not
+have yet. `plan` shows it. `plan --check` does not count it.
+
+A dependency is removed only when yac installed it, it is not needed any more
+**and** no file of the project imports it. Otherwise it stays, and the files that
+import it are listed. What yac installed is written in `.yac/state.json`.
 
 ## init
 

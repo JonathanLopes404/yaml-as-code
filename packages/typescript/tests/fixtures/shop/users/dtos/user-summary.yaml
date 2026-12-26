@@ -1,0 +1,10 @@
+kind: dto
+name: UserSummaryDTO
+module: users
+description: A user as shown to a client.
+extends: CreateUserDTO
+omit: [password, birthDate]
+fields:
+  - name: id
+    description: Identifier.
+    type: integer

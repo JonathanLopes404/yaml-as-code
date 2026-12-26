@@ -198,7 +198,11 @@ describe('database', { timeout: 30_000 }, () => {
     await sandbox.replace(
       'manifests/users/models/user.yaml',
       'unique:',
-      `  - { name: kind, description: K., type: Role, default: ADMIN }
+      `  - name: kind
+    description: K.
+    type: Role
+    default: ADMIN
+
 unique:`,
     )
 
@@ -275,7 +279,11 @@ unique:`,
       'manifests/users/models/user.yaml',
       'unique:',
       `relationships:
-  - { name: lastOrder, description: L., type: belongs_to, model: orders.Order, required: false }
+  - name: lastOrder
+    description: L.
+    type: belongs_to
+    model: orders.Order
+    required: false
 unique:`,
     )
 
@@ -298,10 +306,15 @@ unique:`,
     const created = await migrations()
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique:\n  - { fields: email,',
-      `  - { name: nickname, description: Nick., type: string, required: false }
+      'unique:\n  - fields: email\n',
+      `  - name: nickname
+    description: Nick.
+    type: string
+    required: false
+
 unique:
-  - { fields: [email, nickname],`,
+  - fields: [email, nickname]
+`,
     )
 
     await sandbox.write(
@@ -379,10 +392,15 @@ unique:
     await sandbox.project.sync()
     await sandbox.replace(
       'manifests/users/models/user.yaml',
-      'unique:\n  - { fields: email,',
-      `  - { name: nickname, description: Nick., type: string, required: false }
+      'unique:\n  - fields: email\n',
+      `  - name: nickname
+    description: Nick.
+    type: string
+    required: false
+
 unique:
-  - { fields: [email, nickname],`,
+  - fields: [email, nickname]
+`,
     )
 
     await sandbox.replace(
@@ -416,7 +434,7 @@ unique:
     await sandbox.project.sync()
     await sandbox.replace(
       'manifests/orders/models/tag.yaml',
-      '  - { name: name, description: Text., type: string }\n',
+      '  - name: name\n    description: Text.\n    type: string\n',
       '',
     )
 

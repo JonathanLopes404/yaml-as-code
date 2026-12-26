@@ -1,0 +1,19 @@
+---
+path: src/modules/{{modulePath}}/repositories/{{kebab (trim name "Repository")}}/index.ts
+---
+{{#each imports}}
+{{importLine this}}
+{{/each}}
+
+/** {{description}} */
+export interface {{name}} {
+{{#each methods}}
+{{#unless @first}}
+
+{{/unless}}
+{{#if description}}
+  /** {{description}} */
+{{/if}}
+{{signature}}
+{{/each}}
+}

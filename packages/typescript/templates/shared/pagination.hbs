@@ -1,0 +1,11 @@
+---
+path: src/modules/core/types/pagination.ts
+---
+export interface PaginatedData<T> {
+  data: T[]
+  pagination: {
+    currentPage: number
+    pageSize: number
+    hasNextPage: boolean
+  }
+}
